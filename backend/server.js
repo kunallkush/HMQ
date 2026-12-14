@@ -8,23 +8,10 @@ import { seedHmqSystem } from "./src/seeders/seed.js";
 import { setSocketIO } from "./src/utils/alertEngine.js";
 
 const server = createServer(app);
-
-const liveSocketUrl = "https://hmq.onrender.com";
-const allowedOrigins = Array.from(
-  new Set([
-    ...env.CLIENT_ORIGINS.split(",")
-      .map((x) => x.trim())
-      .filter(Boolean),
-    liveSocketUrl,
-  ]),
-);
+const allowedOrigins = env.CLIENT_ORIGINS.split(",").map((x) => x.trim());
 
 const io = new SocketIOServer(server, {
-  cors: {
-    origin: allowedOrigins,
-    credentials: true,
-  },
-  transports: ["websocket", "polling"],
+  cors: { origin: allowedOrigins, credentials: true },
 });
 
 io.on("connection", (socket) => {
@@ -40,10 +27,7 @@ await connectDB();
 await seedHmqSystem();
 
 server.listen(env.PORT, () =>
-  logger.info(
-    { port: env.PORT },
-    "HMQ Shoes Venture ERP API & Live Alerts listening",
-  ),
+  logger.info({ port: env.PORT }, "HMQ Shoes Venture ERP API & Live Alerts listening"),
 );
 
 let shuttingDown = false;
