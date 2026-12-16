@@ -18,6 +18,7 @@ export const login = async (req, res) => {
   return success(res, "Login successful", {
     accessToken: data.accessToken,
     user: data.user,
+    subscription: data.subscription,
   });
 };
 
@@ -50,6 +51,7 @@ export const me = async (req, res) =>
     grantedPermissions: req.user.grantedPermissions || [],
     revokedPermissions: req.user.revokedPermissions || [],
     effectivePermissions: req.user.effectivePermissions || [],
+    subscription: req.subscription || null,
     role: req.user.role,
   });
 

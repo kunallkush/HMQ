@@ -10,7 +10,7 @@ export const ProtectedRoute: React.FC = () => {
         return (
             <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center">
                 <div className="flex items-center gap-3 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-5 py-2.5 text-xs font-semibold text-[var(--text-primary)] shadow-sm">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-ping" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB] animate-ping" />
                     <span>Verifying session...</span>
                 </div>
             </div>

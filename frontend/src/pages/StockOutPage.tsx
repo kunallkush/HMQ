@@ -3,10 +3,15 @@ import { Plus, Undo2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const StockOutPage: React.FC = () => {
@@ -59,7 +64,7 @@ export const StockOutPage: React.FC = () => {
         <div key={idx} className="flex items-center justify-between gap-2 text-xs py-0.5">
           <span><strong>{it.material?.name}</strong>: Iss {it.issuedQty} | Ret {it.returnedQty} | <strong>Used {it.consumedQty} {it.material?.unit}</strong></span>
           {it.issuedQty > it.returnedQty && hasPermission("stock-out.post") && (
-            <button type="button" onClick={() => handleReturn(r._id, it.material?._id)} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669] hover:underline cursor-pointer">
+            <button type="button" onClick={() => handleReturn(r._id, it.material?._id)} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] hover:underline cursor-pointer">
               <Undo2 size={11} /> Return
             </button>
           )}
@@ -85,6 +90,7 @@ export const StockOutPage: React.FC = () => {
             e.preventDefault();
             const selectedJc = jobCards.find((j) => j._id === form.jobCard);
             if (!selectedJc) return toast.error("Select a Job Card");
+            if (!form.material) return toast.error("Select a Raw Material");
             try {
               await api.post("/inventory/stock-out", {
                 jobCard: selectedJc._id,
@@ -101,23 +107,25 @@ export const StockOutPage: React.FC = () => {
           }}
           className="flex flex-col gap-4"
         >
-          <div>
-            <label className="block text-xs font-bold mb-1">Job Card *</label>
-            <select required value={form.jobCard} onChange={(e) => setForm({ ...form, jobCard: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Job Card</option>
-              {jobCards.map((j) => <option key={j._id} value={j._id}>{j.jobCardNumber} — {j.machine?.name} ({j.order?.orderNumber})</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Raw Material (Shows Live Stock) *</label>
-            <select required value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Material</option>
-              {materials.map((m) => <option key={m._id} value={m._id}>{m.name} — Avl: {m.currentStock} {m.unit}</option>)}
-            </select>
-          </div>
+          <CommonSelect
+            label="Job Card"
+            required
+            placeholder="Select Job Card"
+            options={jobCards.map((j) => ({ label: j.jobCardNumber, value: j._id, subLabel: `${j.machine?.name} (${j.order?.orderNumber})` }))}
+            value={form.jobCard}
+            onChange={(val) => setForm({ ...form, jobCard: val })}
+          />
+          <CommonSelect
+            label="Raw Material (Shows Live Stock)"
+            required
+            placeholder="Select Material"
+            options={materials.map((m) => ({ label: m.name, value: m._id, badge: `Avl: ${m.currentStock} ${m.unit}` }))}
+            value={form.material}
+            onChange={(val) => setForm({ ...form, material: val })}
+          />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block text-xs font-bold mb-1">Issue Quantity *</label><input type="number" step="0.01" required value={form.issuedQty} onChange={(e) => setForm({ ...form, issuedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Batch / Lot</label><input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonInput label="Issue Quantity" type="number" step="0.01" required value={form.issuedQty} onChange={(e) => setForm({ ...form, issuedQty: Number(e.target.value) })} />
+            <CommonInput label="Batch / Lot" value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

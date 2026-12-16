@@ -3,10 +3,14 @@ import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonInput,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const SuppliersPage: React.FC = () => {
@@ -51,12 +55,12 @@ export const SuppliersPage: React.FC = () => {
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Add Supplier">
         <form onSubmit={async (e) => { e.preventDefault(); await api.post("/inventory/suppliers", form); toast.success("Supplier added"); setDrawerOpen(false); fetchItems(); }} className="flex flex-col gap-4">
-          <div><label className="block text-xs font-bold mb-1">Supplier Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={COMMON_UI.inputBase} /></div>
+          <CommonInput label="Supplier Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block text-xs font-bold mb-1">Contact Person</label><input value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Phone *</label><input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">GSTIN</label><input value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">City</label><input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonInput label="Contact Person" value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} />
+            <CommonInput label="Phone" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <CommonInput label="GSTIN" value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} />
+            <CommonInput label="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

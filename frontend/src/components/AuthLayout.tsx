@@ -26,7 +26,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                 title={isDark ? "Switch to Light Mode" : "Switch to Charcoal Dark Mode"}
                 className="absolute top-6 right-6 w-10 h-10 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)] flex items-center justify-center cursor-pointer transition-colors"
             >
-                {isDark ? <Sun size={16} className="text-[#34D399]" /> : <Moon size={16} />}
+                {isDark ? <Sun size={16} className="text-[#60A5FA]" /> : <Moon size={16} />}
             </button>
 
             <motion.div
@@ -36,7 +36,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                 className="w-full max-w-md rounded-[26px] border border-[var(--border-color)] bg-[var(--bg-card)] p-8 shadow-xl"
             >
                 <div className="flex flex-col items-center text-center mb-7">
-                    <div className="w-12 h-12 rounded-2xl bg-[#111827] dark:bg-[#10B981] text-[#34D399] dark:text-white flex items-center justify-center mb-3 shadow-md">
+                    <div className="w-12 h-12 rounded-2xl bg-[#111827] dark:bg-[#2563EB] text-[#60A5FA] dark:text-white flex items-center justify-center mb-3 shadow-md">
                         <Sparkles size={22} />
                     </div>
                     <h1 className="text-2xl font-extrabold m-0 tracking-tight">{title}</h1>

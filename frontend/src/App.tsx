@@ -27,6 +27,8 @@ import { UsersPage } from "@/pages/UsersPage";
 import { RolesPage } from "@/pages/RolesPage";
 import { FactorySettingsPage } from "@/pages/FactorySettingsPage";
 import { AuditLogsPage } from "@/pages/AuditLogsPage";
+import { SubscriptionPage } from "@/pages/SubscriptionPage";
+import { ProviderConsolePage } from "@/pages/ProviderConsolePage";
 
 export function App() {
   return (
@@ -42,25 +44,27 @@ export function App() {
 
                 <Route element={<ProtectedRoute />}>
                   <Route element={<MainShell />}>
-                    <Route path="/" element={<PermissionGuard permission="dashboard.view"><DashboardPage /></PermissionGuard>} />
-                    <Route path="/raw-materials" element={<PermissionGuard permission="raw-materials.view"><RawMaterialsPage /></PermissionGuard>} />
-                    <Route path="/suppliers" element={<PermissionGuard permission="suppliers.view"><SuppliersPage /></PermissionGuard>} />
-                    <Route path="/purchase-orders" element={<PermissionGuard permission="purchase-orders.view"><PurchaseOrdersPage /></PermissionGuard>} />
-                    <Route path="/stock-in" element={<PermissionGuard permission="stock-in.view"><StockInPage /></PermissionGuard>} />
-                    <Route path="/stock-out" element={<PermissionGuard permission="stock-out.view"><StockOutPage /></PermissionGuard>} />
-                    <Route path="/stock-ledger" element={<PermissionGuard permission="stock-ledger.view"><StockLedgerPage /></PermissionGuard>} />
-                    <Route path="/customer-orders" element={<PermissionGuard permission="customer-orders.view"><CustomerOrdersPage /></PermissionGuard>} />
-                    <Route path="/production-plans" element={<PermissionGuard permission="production-plans.view"><ProductionPlansPage /></PermissionGuard>} />
-                    <Route path="/job-cards" element={<PermissionGuard permission="job-cards.view"><JobCardsPage /></PermissionGuard>} />
-                    <Route path="/shift-closings" element={<PermissionGuard permission="shift-closings.view"><ShiftClosingsPage /></PermissionGuard>} />
-                    <Route path="/packing" element={<PermissionGuard permission="packing.view"><PackingPage /></PermissionGuard>} />
-                    <Route path="/dispatch" element={<PermissionGuard permission="dispatch.view"><DispatchPage /></PermissionGuard>} />
-                    <Route path="/masters" element={<PermissionGuard permission="masters.view"><PlantMastersPage /></PermissionGuard>} />
-                    <Route path="/reports" element={<PermissionGuard permission="reports.view"><ReportsPage /></PermissionGuard>} />
-                    <Route path="/users" element={<PermissionGuard permission="users.view"><UsersPage /></PermissionGuard>} />
-                    <Route path="/roles" element={<PermissionGuard permission="roles.view"><RolesPage /></PermissionGuard>} />
-                    <Route path="/settings" element={<PermissionGuard permission="settings.view"><FactorySettingsPage /></PermissionGuard>} />
-                    <Route path="/audit-logs" element={<PermissionGuard permission="audit-logs.view"><AuditLogsPage /></PermissionGuard>} />
+                    <Route path="/" element={<PermissionGuard moduleKey="dashboard" permission="dashboard.view"><DashboardPage /></PermissionGuard>} />
+                    <Route path="/raw-materials" element={<PermissionGuard moduleKey="raw-materials" permission="raw-materials.view"><RawMaterialsPage /></PermissionGuard>} />
+                    <Route path="/suppliers" element={<PermissionGuard moduleKey="suppliers" permission="suppliers.view"><SuppliersPage /></PermissionGuard>} />
+                    <Route path="/purchase-orders" element={<PermissionGuard moduleKey="purchase-orders" permission="purchase-orders.view"><PurchaseOrdersPage /></PermissionGuard>} />
+                    <Route path="/stock-in" element={<PermissionGuard moduleKey="stock-in" permission="stock-in.view"><StockInPage /></PermissionGuard>} />
+                    <Route path="/stock-out" element={<PermissionGuard moduleKey="stock-out" permission="stock-out.view"><StockOutPage /></PermissionGuard>} />
+                    <Route path="/stock-ledger" element={<PermissionGuard moduleKey="stock-ledger" permission="stock-ledger.view"><StockLedgerPage /></PermissionGuard>} />
+                    <Route path="/customer-orders" element={<PermissionGuard moduleKey="customer-orders" permission="customer-orders.view"><CustomerOrdersPage /></PermissionGuard>} />
+                    <Route path="/production-plans" element={<PermissionGuard moduleKey="production-plans" permission="production-plans.view"><ProductionPlansPage /></PermissionGuard>} />
+                    <Route path="/job-cards" element={<PermissionGuard moduleKey="job-cards" permission="job-cards.view"><JobCardsPage /></PermissionGuard>} />
+                    <Route path="/shift-closings" element={<PermissionGuard moduleKey="shift-closings" permission="shift-closings.view"><ShiftClosingsPage /></PermissionGuard>} />
+                    <Route path="/packing" element={<PermissionGuard moduleKey="packing" permission="packing.view"><PackingPage /></PermissionGuard>} />
+                    <Route path="/dispatch" element={<PermissionGuard moduleKey="dispatch" permission="dispatch.view"><DispatchPage /></PermissionGuard>} />
+                    <Route path="/masters" element={<PermissionGuard moduleKey="masters" permission="masters.view"><PlantMastersPage /></PermissionGuard>} />
+                    <Route path="/reports" element={<PermissionGuard moduleKey="reports" permission="reports.view"><ReportsPage /></PermissionGuard>} />
+                    <Route path="/users" element={<PermissionGuard moduleKey="users" permission="users.view"><UsersPage /></PermissionGuard>} />
+                    <Route path="/roles" element={<PermissionGuard moduleKey="roles" permission="roles.view"><RolesPage /></PermissionGuard>} />
+                    <Route path="/settings" element={<PermissionGuard moduleKey="settings" permission="settings.view"><FactorySettingsPage /></PermissionGuard>} />
+                    <Route path="/audit-logs" element={<PermissionGuard moduleKey="audit-logs" permission="audit-logs.view"><AuditLogsPage /></PermissionGuard>} />
+                    <Route path="/subscription" element={<PermissionGuard moduleKey="subscription" permission="subscription.view"><SubscriptionPage /></PermissionGuard>} />
+                    <Route path="/provider-console" element={<PermissionGuard moduleKey="saas-provider" permission="saas-provider.view"><ProviderConsolePage /></PermissionGuard>} />
                   </Route>
                 </Route>
 

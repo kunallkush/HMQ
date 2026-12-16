@@ -51,9 +51,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               className="flex items-center justify-between gap-3 rounded-2xl border border-[#28302E] bg-[#171C1B] text-white px-4 py-3 shadow-2xl"
             >
               <div className="flex items-center gap-2.5 text-xs font-medium">
-                {item.type === "success" && <CheckCircle2 size={16} className="text-[#34D399] shrink-0" />}
+                {item.type === "success" && <CheckCircle2 size={16} className="text-[#60A5FA] shrink-0" />}
                 {item.type === "error" && <AlertCircle size={16} className="text-rose-400 shrink-0" />}
-                {item.type === "info" && <Info size={16} className="text-emerald-300 shrink-0" />}
+                {item.type === "info" && <Info size={16} className="text-blue-300 shrink-0" />}
                 <span>{item.message}</span>
               </div>
               <button

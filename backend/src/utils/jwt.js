@@ -6,7 +6,8 @@ export const signAccessToken = (payloadOrUser) => {
     payloadOrUser?._id || payloadOrUser?.sub || payloadOrUser?.id || "",
   );
   const role = payloadOrUser?.role?.name || payloadOrUser?.role || "";
-  return jwt.sign({ sub, role }, env.JWT_ACCESS_SECRET, {
+  const sid = payloadOrUser?.sid || "";
+  return jwt.sign({ sub, role, sid }, env.JWT_ACCESS_SECRET, {
     expiresIn: env.JWT_ACCESS_EXPIRES,
     issuer: env.JWT_ISSUER,
     audience: env.JWT_AUDIENCE,
@@ -17,8 +18,9 @@ export const signRefreshToken = (payloadOrUser, sessionId) => {
   const sub = String(
     payloadOrUser?._id || payloadOrUser?.sub || payloadOrUser?.id || "",
   );
+  const sid = sessionId || payloadOrUser?.sid || "";
   return jwt.sign(
-    { sub, ...(sessionId ? { sid: sessionId } : {}) },
+    { sub, ...(sid ? { sid } : {}) },
     env.JWT_REFRESH_SECRET,
     {
       expiresIn: `${env.JWT_REFRESH_DAYS}d`,

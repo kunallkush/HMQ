@@ -23,8 +23,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     >
       <div>
         {eyebrow && (
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/12 border border-emerald-500/20 text-[#059669] dark:text-[#34D399] px-3 py-1 text-[11px] font-bold uppercase tracking-wider mb-1.5 leading-none">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/12 border border-blue-500/20 text-[#1D4ED8] dark:text-[#60A5FA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider mb-1.5 leading-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
             {eyebrow}
           </div>
         )}

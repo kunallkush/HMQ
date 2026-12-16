@@ -3,10 +3,16 @@ import { CheckCircle2, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonDateInput,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const PurchaseOrdersPage: React.FC = () => {
@@ -50,7 +56,7 @@ export const PurchaseOrdersPage: React.FC = () => {
       )),
     },
     { key: "totalAmount", title: "PO Value", width: 120, render: (r) => `₹${Number(r.totalAmount || 0).toLocaleString("en-IN")}` },
-    { key: "status", title: "Status", width: 150, render: (r) => <span className="px-2.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#059669] text-xs font-bold">{r.status}</span> },
+    { key: "status", title: "Status", width: 150, render: (r) => <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/15 text-[#1D4ED8] text-xs font-bold">{r.status}</span> },
     {
       key: "actions", title: "Approval", width: 130, align: "right",
       render: (r) => ["Draft", "Submitted"].includes(r.status) && hasPermission("purchase-orders.approve") ? (
@@ -75,6 +81,9 @@ export const PurchaseOrdersPage: React.FC = () => {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (!form.supplier || !form.material || !form.expectedDeliveryDate) {
+              return toast.error("Supplier, material, and expected delivery date are required");
+            }
             await api.post("/inventory/purchase-orders", {
               supplier: form.supplier,
               expectedDeliveryDate: form.expectedDeliveryDate,
@@ -87,24 +96,26 @@ export const PurchaseOrdersPage: React.FC = () => {
           }}
           className="flex flex-col gap-4"
         >
-          <div>
-            <label className="block text-xs font-bold mb-1">Supplier *</label>
-            <select required value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Supplier</option>
-              {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name} ({s.code})</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Raw Material *</label>
-            <select required value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Material</option>
-              {materials.map((m) => <option key={m._id} value={m._id}>{m.name} ({m.code})</option>)}
-            </select>
-          </div>
+          <CommonSelect
+            label="Supplier"
+            required
+            placeholder="Select Supplier"
+            options={suppliers.map((s) => ({ label: s.name, value: s._id, badge: s.code }))}
+            value={form.supplier}
+            onChange={(val) => setForm({ ...form, supplier: val })}
+          />
+          <CommonSelect
+            label="Raw Material"
+            required
+            placeholder="Select Material"
+            options={materials.map((m) => ({ label: m.name, value: m._id, badge: m.code, subLabel: `Stock: ${m.currentStock} ${m.unit}` }))}
+            value={form.material}
+            onChange={(val) => setForm({ ...form, material: val })}
+          />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block text-xs font-bold mb-1">Ordered Qty *</label><input type="number" required value={form.orderedQty} onChange={(e) => setForm({ ...form, orderedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Rate (₹) *</label><input type="number" required value={form.rate} onChange={(e) => setForm({ ...form, rate: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div className="col-span-2"><label className="block text-xs font-bold mb-1">Expected Delivery Date *</label><input type="date" required value={form.expectedDeliveryDate} onChange={(e) => setForm({ ...form, expectedDeliveryDate: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonInput label="Ordered Qty" type="number" required value={form.orderedQty} onChange={(e) => setForm({ ...form, orderedQty: Number(e.target.value) })} />
+            <CommonInput label="Rate (₹)" type="number" prefixText="₹" required value={form.rate} onChange={(e) => setForm({ ...form, rate: Number(e.target.value) })} />
+            <CommonDateInput className="col-span-2" label="Expected Delivery Date" required value={form.expectedDeliveryDate} onChange={(val) => setForm({ ...form, expectedDeliveryDate: val })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

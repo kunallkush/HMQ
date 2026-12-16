@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "@/components/AuthLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { CommonInput } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const LoginPage: React.FC = () => {
@@ -12,7 +13,6 @@ export const LoginPage: React.FC = () => {
   const toast = useToast();
   const [email, setEmail] = useState("admin@hmqshoes.com");
   const [password, setPassword] = useState("Admin@12345");
-  const [showPass, setShowPass] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,23 +35,24 @@ export const LoginPage: React.FC = () => {
       subtitle="Sign in to access Sole Manufacturing, Raw Material Ledger, Floor Job Cards, and Dispatch."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div>
-          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Work Email</label>
-          <div className="relative">
-            <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={`${COMMON_UI.inputBase} pl-10`} />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Password</label>
-          <div className="relative">
-            <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input type={showPass ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className={`${COMMON_UI.inputBase} pl-10 pr-10`} />
-            <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] cursor-pointer">
-              {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-        </div>
+        <CommonInput
+          label="Work Email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          leftIcon={<Mail size={15} />}
+          placeholder="admin@hmqshoes.com"
+        />
+        <CommonInput
+          label="Password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          leftIcon={<Lock size={15} />}
+          placeholder="••••••••"
+        />
         <button type="submit" disabled={submitting} className={`${COMMON_UI.pillBtnPrimary} w-full py-3 mt-1`}>
           <span>{submitting ? "Signing in..." : "Sign in to Factory ERP"}</span>
           <ArrowRight size={15} />

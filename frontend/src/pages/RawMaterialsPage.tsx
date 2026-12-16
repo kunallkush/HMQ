@@ -3,11 +3,33 @@ import { Download, Plus, Upload } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+
+const CATEGORY_OPTIONS = [
+  { label: "EVA compound", value: "EVA compound" },
+  { label: "Rubber compound", value: "rubber compound" },
+  { label: "Chemical", value: "chemical" },
+  { label: "Pigment / Colour", value: "pigment/colour" },
+  { label: "Packing material", value: "packing material" },
+  { label: "Feed / Other", value: "feed/other" },
+];
+
+const UNIT_OPTIONS = [
+  { label: "KG", value: "KG" },
+  { label: "Gram", value: "gram" },
+  { label: "Bag", value: "bag" },
+  { label: "Drum", value: "drum" },
+  { label: "Packet", value: "packet" },
+];
 
 export const RawMaterialsPage: React.FC = () => {
   const toast = useToast();
@@ -67,7 +89,7 @@ export const RawMaterialsPage: React.FC = () => {
       render: (r) => {
         if (r.currentStock <= r.minStock) return <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-[11px] font-extrabold">CRITICAL STOCK</span>;
         if (r.currentStock <= r.reorderLevel) return <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-extrabold">LOW STOCK</span>;
-        return <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[11px] font-bold">HEALTHY</span>;
+        return <span className="px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 text-[11px] font-bold">HEALTHY</span>;
       },
     },
     { key: "minStock", title: "Min / Reorder", width: 140, render: (r) => `${r.minStock} / ${r.reorderLevel}` },
@@ -85,7 +107,7 @@ export const RawMaterialsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {hasPermission("raw-materials.import") && (
               <label className={COMMON_UI.pillBtnGhost}>
-                <Upload size={14} className="text-[#10B981]" />
+                <Upload size={14} className="text-[#2563EB]" />
                 <span>Import Excel/CSV</span>
                 <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImport} className="hidden" />
               </label>
@@ -103,26 +125,16 @@ export const RawMaterialsPage: React.FC = () => {
       <CommonDataGrid gridId="hmq_raw_materials" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchItems} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Add Raw Material">
-        <form onSubmit={async (e) => { e.preventDefault(); await api.post("/inventory/raw-materials", form); toast.success("Added"); setDrawerOpen(false); fetchItems(); }} className="flex flex-col gap-4">
-          <div><label className="block text-xs font-bold mb-1">Material Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={COMMON_UI.inputBase} /></div>
+        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post("/inventory/raw-materials", form); toast.success("Added"); setDrawerOpen(false); fetchItems(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to add"); } }} className="flex flex-col gap-4">
+          <CommonInput label="Material Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Category *</label>
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={COMMON_UI.inputBase}>
-                <option>EVA compound</option><option>rubber compound</option><option>chemical</option><option>pigment/colour</option><option>packing material</option><option>feed/other</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Unit *</label>
-              <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className={COMMON_UI.inputBase}>
-                <option>KG</option><option>gram</option><option>bag</option><option>drum</option><option>packet</option>
-              </select>
-            </div>
-            <div><label className="block text-xs font-bold mb-1">Min Stock (Critical)</label><input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Reorder Level (Low)</label><input type="number" value={form.reorderLevel} onChange={(e) => setForm({ ...form, reorderLevel: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Opening Stock</label><input type="number" value={form.currentStock} onChange={(e) => setForm({ ...form, currentStock: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Rate (₹)</label><input type="number" value={form.avgRate} onChange={(e) => setForm({ ...form, avgRate: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div className="col-span-2"><label className="block text-xs font-bold mb-1">Rack / Location</label><input value={form.rackLocation} onChange={(e) => setForm({ ...form, rackLocation: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonSelect label="Category" required clearable={false} options={CATEGORY_OPTIONS} value={form.category} onChange={(val) => setForm({ ...form, category: val })} />
+            <CommonSelect label="Unit" required clearable={false} options={UNIT_OPTIONS} value={form.unit} onChange={(val) => setForm({ ...form, unit: val })} />
+            <CommonInput label="Min Stock (Critical)" type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: Number(e.target.value) })} />
+            <CommonInput label="Reorder Level (Low)" type="number" value={form.reorderLevel} onChange={(e) => setForm({ ...form, reorderLevel: Number(e.target.value) })} />
+            <CommonInput label="Opening Stock" type="number" value={form.currentStock} onChange={(e) => setForm({ ...form, currentStock: Number(e.target.value) })} />
+            <CommonInput label="Rate (₹)" type="number" prefixText="₹" value={form.avgRate} onChange={(e) => setForm({ ...form, avgRate: Number(e.target.value) })} />
+            <CommonInput containerClassName="col-span-2" label="Rack / Location" value={form.rackLocation} onChange={(e) => setForm({ ...form, rackLocation: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

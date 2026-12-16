@@ -3,10 +3,15 @@ import { CheckSquare, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import {
+  CommonCheckbox,
+  CommonDataGrid,
+  CommonInput,
+  ConfirmDialog,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const RolesPage: React.FC = () => {
@@ -75,11 +80,11 @@ export const RolesPage: React.FC = () => {
 
   const columns: GridColumn[] = [
     { key: "srNo", title: "Sr.", width: 70, pinned: true, locked: true },
-    { key: "name", title: "Role Name", width: 220, render: (row) => <div className="flex items-center gap-2 font-bold"><ShieldCheck size={15} className="text-[#10B981]" /><span>{row.name}</span></div> },
+    { key: "name", title: "Role Name", width: 220, render: (row) => <div className="flex items-center gap-2 font-bold"><ShieldCheck size={15} className="text-[#2563EB]" /><span>{row.name}</span></div> },
     {
       key: "permissions", title: "Module Permissions Granted", width: 420,
       render: (row) => row.name.toLowerCase() === "admin/owner"
-        ? <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-bold">Full Unrestricted Access (*)</span>
+        ? <span className="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 text-xs font-bold">Full Unrestricted Access (*)</span>
         : <span className="text-xs font-semibold text-[var(--text-secondary)]">{(row.permissions || []).length} granular actions active</span>
     },
     {
@@ -87,7 +92,7 @@ export const RolesPage: React.FC = () => {
       render: (row) => (
         <div className="inline-flex items-center gap-1.5">
           {hasPermission("roles.edit") && (
-            <button type="button" onClick={() => { setEditingRole(row); setRoleName(row.name); setSelectedPermIds((row.permissions || []).map((p: any) => p._id || p)); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#059669] cursor-pointer"><Pencil size={14} /></button>
+            <button type="button" onClick={() => { setEditingRole(row); setRoleName(row.name); setSelectedPermIds((row.permissions || []).map((p: any) => p._id || p)); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] cursor-pointer"><Pencil size={14} /></button>
           )}
           {hasPermission("roles.delete") && row.name.toLowerCase() !== "admin/owner" && (
             <button type="button" onClick={() => setDeleteTarget(row)} className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer"><Trash2 size={14} /></button>
@@ -107,15 +112,12 @@ export const RolesPage: React.FC = () => {
       />
       <CommonDataGrid gridId="hmq_roles_matrix" columns={columns} data={roles} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchAll} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingRole ? `Edit Matrix: ${editingRole.name}` : "Create New Role"} widthClass="max-w-4xl">
+      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingRole ? `Edit Matrix: ${editingRole.name}` : "Create New Role"} maxWidthClass="max-w-4xl">
         <form onSubmit={handleSave} className="flex flex-col gap-5">
-          <div>
-            <label className="block text-xs font-bold mb-1.5">Role Name *</label>
-            <input type="text" value={roleName} onChange={(e) => setRoleName(e.target.value)} className={COMMON_UI.inputBase} />
-          </div>
+          <CommonInput label="Role Name" required value={roleName} onChange={(e) => setRoleName(e.target.value)} />
           <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[var(--grid-header)] text-[#065F46] dark:text-[#A7F3D0]">
+              <thead className="bg-[var(--grid-header)] text-[#1E3A8A] dark:text-[#BFDBFE]">
                 <tr>
                   <th className="p-3 font-bold">Module (Click row to toggle all)</th>
                   {ALL_ACTIONS.map((a) => <th key={a} className="p-2.5 text-center font-bold uppercase text-[10px]">{a}</th>)}
@@ -125,8 +127,8 @@ export const RolesPage: React.FC = () => {
                 {modules.map((mod: any) => (
                   <tr key={mod.key} className="hover:bg-[var(--bg-subtle)]/50">
                     <td className="p-3 font-bold whitespace-nowrap">
-                      <button type="button" onClick={() => toggleModuleRow(mod)} className="inline-flex items-center gap-1.5 hover:text-[#10B981] cursor-pointer">
-                        <CheckSquare size={13} className="text-[#10B981]" /><span>{mod.label}</span>
+                      <button type="button" onClick={() => toggleModuleRow(mod)} className="inline-flex items-center gap-1.5 hover:text-[#2563EB] cursor-pointer">
+                        <CheckSquare size={13} className="text-[#2563EB]" /><span>{mod.label}</span>
                       </button>
                     </td>
                     {ALL_ACTIONS.map((act) => {
@@ -135,7 +137,9 @@ export const RolesPage: React.FC = () => {
                       return (
                         <td key={act} className="p-2.5 text-center">
                           {supported && permId ? (
-                            <input type="checkbox" checked={selectedPermIds.includes(permId)} onChange={() => togglePerm(permId)} className="accent-[#10B981] w-3.5 h-3.5 rounded cursor-pointer" />
+                            <div className="inline-flex justify-center">
+                              <CommonCheckbox checked={selectedPermIds.includes(permId)} onChange={() => togglePerm(permId)} />
+                            </div>
                           ) : <span className="opacity-30">—</span>}
                         </td>
                       );
@@ -152,7 +156,7 @@ export const RolesPage: React.FC = () => {
         </form>
       </SlideOverDrawer>
 
-      <ConfirmDialog open={Boolean(deleteTarget)} title="Delete Role" message={`Delete role "${deleteTarget?.name}"?`} onCancel={() => setDeleteTarget(null)} onConfirm={async () => { await api.delete(`/roles/${deleteTarget._id}`); toast.success("Deleted"); setDeleteTarget(null); fetchAll(); }} />
+      <ConfirmDialog open={Boolean(deleteTarget)} title="Delete Role" description={`Delete role "${deleteTarget?.name}"?`} onClose={() => setDeleteTarget(null)} onConfirm={async () => { await api.delete(`/roles/${deleteTarget._id}`); toast.success("Deleted"); setDeleteTarget(null); fetchAll(); }} />
     </div>
   );
 };

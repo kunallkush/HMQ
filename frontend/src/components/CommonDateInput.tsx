@@ -58,14 +58,14 @@ export const CommonDateInput: React.FC<CommonDateInputProps> = ({
                         ? "opacity-55 cursor-not-allowed bg-[var(--bg-subtle)]/50 border-[var(--border-color)]"
                         : error
                             ? "bg-rose-500/[0.04] border-rose-500 ring-2 ring-rose-500/15"
-                            : "bg-[var(--bg-subtle)]/80 focus-within:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#10B981]/50 focus-within:border-[#10B981] focus-within:ring-2 focus-within:ring-[#10B981]/18"
+                            : "bg-[var(--bg-subtle)]/80 focus-within:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#2563EB]/50 focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/18"
                     }`}
             >
                 <Calendar
                     size={14}
                     className={`transition-colors shrink-0 ${error
                             ? "text-rose-500"
-                            : "text-[var(--text-muted)] group-focus-within:text-[#10B981]"
+                            : "text-[var(--text-muted)] group-focus-within:text-[#2563EB]"
                         }`}
                 />
 

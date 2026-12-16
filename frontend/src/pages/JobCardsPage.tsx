@@ -3,10 +3,16 @@ import { CheckCircle2, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonCheckbox,
+  CommonDataGrid,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const JobCardsPage: React.FC = () => {
@@ -40,8 +46,8 @@ export const JobCardsPage: React.FC = () => {
     { key: "jobCardNumber", title: "Job Card", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.jobCardNumber} /> },
     { key: "order", title: "Order & Sole", width: 210, render: (r) => <div><div className="font-bold">{r.order?.orderNumber}</div><div className="text-[11px] text-[var(--text-muted)]">{r.order?.soleProduct?.name}</div></div> },
     { key: "machine", title: "Machine / Shift", width: 185, render: (r) => `${r.machine?.name} (${r.shift})` },
-    { key: "output", title: "Target / Good / Reject / Waste", width: 230, render: (r) => <span>Tgt <strong>{r.targetQty}</strong> | <span className="text-emerald-600 font-bold">Good {r.goodQty}</span> | <span className="text-rose-500">Rej {r.rejectQty}</span> | Wst {r.wastageQty}</span> },
-    { key: "status", title: "Status", width: 130, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
+    { key: "output", title: "Target / Good / Reject / Waste", width: 230, render: (r) => <span>Tgt <strong>{r.targetQty}</strong> | <span className="text-blue-600 font-bold">Good {r.goodQty}</span> | <span className="text-rose-500">Rej {r.rejectQty}</span> | Wst {r.wastageQty}</span> },
+    { key: "status", title: "Status", width: 130, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-blue-500/15 text-blue-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
     {
       key: "actions", title: "Floor Reading", width: 160, align: "right",
       render: (r) => r.status !== "Posted" && hasPermission("job-cards.edit") ? (
@@ -63,14 +69,15 @@ export const JobCardsPage: React.FC = () => {
       <CommonDataGrid gridId="hmq_job_cards" columns={columns} data={cards} loading={loading} onRefresh={loadData} />
 
       <SlideOverDrawer open={createOpen} onClose={() => setCreateOpen(false)} title="Issue Floor Job Card">
-        <form onSubmit={async (e) => { e.preventDefault(); await api.post("/erp/job-cards", { productionPlan: planId }); toast.success("Job Card generated"); setCreateOpen(false); loadData(); }} className="flex flex-col gap-4">
-          <div>
-            <label className="block text-xs font-bold mb-1">Approved Production Plan *</label>
-            <select required value={planId} onChange={(e) => setPlanId(e.target.value)} className={COMMON_UI.inputBase}>
-              <option value="">Select Plan</option>
-              {plans.map((p) => <option key={p._id} value={p._id}>{p.planNumber} — {p.machine?.name} ({p.plannedQty} pairs)</option>)}
-            </select>
-          </div>
+        <form onSubmit={async (e) => { e.preventDefault(); if (!planId) return toast.error("Select a production plan"); await api.post("/erp/job-cards", { productionPlan: planId }); toast.success("Job Card generated"); setCreateOpen(false); loadData(); }} className="flex flex-col gap-4">
+          <CommonSelect
+            label="Approved Production Plan"
+            required
+            placeholder="Select Plan"
+            options={plans.map((p) => ({ label: `${p.planNumber} — ${p.machine?.name}`, value: p._id, badge: `${p.plannedQty} pairs` }))}
+            value={planId}
+            onChange={(val) => setPlanId(val)}
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setCreateOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Generate Job Card</button>
@@ -81,15 +88,16 @@ export const JobCardsPage: React.FC = () => {
       <SlideOverDrawer open={Boolean(outputCard)} onClose={() => setOutputCard(null)} title={`Record Production: ${outputCard?.jobCardNumber}`}>
         <form onSubmit={async (e) => { e.preventDefault(); await api.put(`/erp/job-cards/${outputCard._id}/output`, outForm); toast.success("Production output recorded"); setOutputCard(null); loadData(); }} className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block text-xs font-bold mb-1 text-emerald-600">Good Pairs *</label><input type="number" required value={outForm.goodQty} onChange={(e) => setOutForm({ ...outForm, goodQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1 text-rose-500">Rejected Pairs</label><input type="number" value={outForm.rejectQty} onChange={(e) => setOutForm({ ...outForm, rejectQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Wastage (KG)</label><input type="number" step="0.1" value={outForm.wastageQty} onChange={(e) => setOutForm({ ...outForm, wastageQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
+            <CommonInput label="Good Pairs" type="number" required value={outForm.goodQty} onChange={(e) => setOutForm({ ...outForm, goodQty: Number(e.target.value) })} />
+            <CommonInput label="Rejected Pairs" type="number" value={outForm.rejectQty} onChange={(e) => setOutForm({ ...outForm, rejectQty: Number(e.target.value) })} />
+            <CommonInput label="Wastage (KG)" type="number" step="0.1" value={outForm.wastageQty} onChange={(e) => setOutForm({ ...outForm, wastageQty: Number(e.target.value) })} />
           </div>
-          <div><label className="block text-xs font-bold mb-1">Wastage / Rejection Reason</label><input value={outForm.wastageReason} onChange={(e) => setOutForm({ ...outForm, wastageReason: e.target.value })} className={COMMON_UI.inputBase} /></div>
-          <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-            <input type="checkbox" checked={outForm.postOutput} onChange={(e) => setOutForm({ ...outForm, postOutput: e.target.checked })} className="accent-[#10B981]" />
-            <span>Post final output to Customer Order & complete Job Card</span>
-          </label>
+          <CommonInput label="Wastage / Rejection Reason" value={outForm.wastageReason} onChange={(e) => setOutForm({ ...outForm, wastageReason: e.target.value })} />
+          <CommonCheckbox
+            checked={outForm.postOutput}
+            onChange={(val) => setOutForm({ ...outForm, postOutput: val })}
+            label="Post final output to Customer Order & complete Job Card"
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setOutputCard(null)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Save & Post Output</button>

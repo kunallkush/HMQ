@@ -40,7 +40,7 @@ export const ReportsPage: React.FC = () => {
         {reports.map((rep) => (
           <div key={rep.type} className={`${COMMON_UI.bentoCard} p-6 flex flex-col justify-between gap-4`}>
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-[#10B981]/15 text-[#059669] flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-2xl bg-[#2563EB]/15 text-[#1D4ED8] flex items-center justify-center shrink-0">
                 <FileSpreadsheet size={20} />
               </div>
               <div>

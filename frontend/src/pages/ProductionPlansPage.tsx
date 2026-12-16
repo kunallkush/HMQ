@@ -3,10 +3,17 @@ import { AlertTriangle, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonDateInput,
+  CommonInput,
+  CommonRadioGroup,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const ProductionPlansPage: React.FC = () => {
@@ -50,7 +57,7 @@ export const ProductionPlansPage: React.FC = () => {
       key: "capacityWarning", title: "Capacity Check", width: 220,
       render: (r) => r.capacityWarning
         ? <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600"><AlertTriangle size={13} /> Overload Warning</span>
-        : <span className="text-xs font-semibold text-emerald-600">Within Shift Capacity</span>,
+        : <span className="text-xs font-semibold text-blue-600">Within Shift Capacity</span>,
     },
   ];
 
@@ -68,6 +75,7 @@ export const ProductionPlansPage: React.FC = () => {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (!form.order || !form.machine || !form.dieMould) return toast.error("Order, machine, and die/mould are required");
             try {
               const res = await api.post("/erp/production-plans", form);
               if (res.data?.data?.capacityWarning) toast.warning(res.data.data.capacityWarning);
@@ -80,32 +88,44 @@ export const ProductionPlansPage: React.FC = () => {
           }}
           className="flex flex-col gap-4"
         >
-          <div>
-            <label className="block text-xs font-bold mb-1">GM-Approved Order *</label>
-            <select required value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Approved Order</option>
-              {approvedOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.soleProduct?.name} ({o.qty} pairs)</option>)}
-            </select>
+          <CommonSelect
+            label="GM-Approved Order"
+            required
+            placeholder="Select Approved Order"
+            options={approvedOrders.map((o) => ({ label: `${o.orderNumber} — ${o.soleProduct?.name}`, value: o._id, badge: `${o.qty} pairs` }))}
+            value={form.order}
+            onChange={(val) => setForm({ ...form, order: val })}
+          />
+          <CommonSelect
+            label="Machine"
+            required
+            placeholder="Select Machine"
+            options={machines.map((m) => ({ label: m.name, value: m._id, badge: `Cap: ${m.capacityPerShift} ${m.capacityUnit}/shift` }))}
+            value={form.machine}
+            onChange={(val) => setForm({ ...form, machine: val })}
+          />
+          <CommonSelect
+            label="Compatible Die / Mould"
+            required
+            placeholder="Select Die/Mould"
+            options={dies.map((d) => ({ label: `${d.code} — ${d.name}`, value: d._id, subLabel: d.compatibleProduct?.name }))}
+            value={form.dieMould}
+            onChange={(val) => setForm({ ...form, dieMould: val })}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <CommonDateInput label="Date" required value={form.planDate} onChange={(val) => setForm({ ...form, planDate: val })} />
+            <CommonInput label="Planned Pairs" type="number" required value={form.plannedQty} onChange={(e) => setForm({ ...form, plannedQty: Number(e.target.value) })} />
           </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Machine *</label>
-            <select required value={form.machine} onChange={(e) => setForm({ ...form, machine: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Machine</option>
-              {machines.map((m) => <option key={m._id} value={m._id}>{m.name} (Cap: {m.capacityPerShift} {m.capacityUnit}/shift)</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Compatible Die / Mould *</label>
-            <select required value={form.dieMould} onChange={(e) => setForm({ ...form, dieMould: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Die/Mould</option>
-              {dies.map((d) => <option key={d._id} value={d._id}>{d.code} — {d.name} ({d.compatibleProduct?.name})</option>)}
-            </select>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div><label className="block text-xs font-bold mb-1">Date *</label><input type="date" required value={form.planDate} onChange={(e) => setForm({ ...form, planDate: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Shift *</label><select value={form.shift} onChange={(e) => setForm({ ...form, shift: e.target.value })} className={COMMON_UI.inputBase}><option>Day</option><option>Night</option></select></div>
-            <div><label className="block text-xs font-bold mb-1">Planned Pairs *</label><input type="number" required value={form.plannedQty} onChange={(e) => setForm({ ...form, plannedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-          </div>
+          <CommonRadioGroup
+            label="Shift"
+            required
+            value={form.shift}
+            onChange={(val) => setForm({ ...form, shift: val })}
+            options={[
+              { label: "Day Shift", value: "Day" },
+              { label: "Night Shift", value: "Night" },
+            ]}
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Save Plan</button>

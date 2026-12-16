@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Activity, BarChart3, Bell, Boxes, CheckCheck, ChevronDown, ClipboardCheck,
-  Clock, Cog, Cpu, Factory, FileCheck2, LayoutDashboard, Layers, LogOut,
-  Moon, PackageCheck, PanelLeft, PanelTop, Scale, Settings, ShieldCheck,
+  Activity, BarChart3, Bell, Boxes, CheckCheck, ChevronDown, ChevronLeft, ChevronRight,
+  ClipboardCheck, Clock, Cog, Cpu, Crown, Factory, FileCheck2, LayoutDashboard, Layers,
+  LogOut, Menu, Moon, PackageCheck, PanelLeft, PanelTop, Scale, Settings, ShieldCheck,
   ShoppingCart, Sun, Truck, Users, X,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -16,45 +16,81 @@ interface NavItem {
   path: string;
   icon: React.ReactNode;
   group: string;
+  moduleKey: string;
   permission?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", path: "/", icon: <LayoutDashboard size={16} />, group: "Command", permission: "dashboard.view" },
-  { label: "Raw Materials", path: "/raw-materials", icon: <Layers size={16} />, group: "Inventory", permission: "raw-materials.view" },
-  { label: "Suppliers", path: "/suppliers", icon: <Users size={16} />, group: "Inventory", permission: "suppliers.view" },
-  { label: "Purchase Orders", path: "/purchase-orders", icon: <ShoppingCart size={16} />, group: "Inventory", permission: "purchase-orders.view" },
-  { label: "Stock In (GRN)", path: "/stock-in", icon: <Boxes size={16} />, group: "Inventory", permission: "stock-in.view" },
-  { label: "Stock Out (Issue)", path: "/stock-out", icon: <FileCheck2 size={16} />, group: "Inventory", permission: "stock-out.view" },
-  { label: "Stock Ledger", path: "/stock-ledger", icon: <Scale size={16} />, group: "Inventory", permission: "stock-ledger.view" },
+  { label: "Dashboard", path: "/", icon: <LayoutDashboard size={16} />, group: "Command", moduleKey: "dashboard", permission: "dashboard.view" },
+  { label: "Raw Materials", path: "/raw-materials", icon: <Layers size={16} />, group: "Inventory", moduleKey: "raw-materials", permission: "raw-materials.view" },
+  { label: "Suppliers", path: "/suppliers", icon: <Users size={16} />, group: "Inventory", moduleKey: "suppliers", permission: "suppliers.view" },
+  { label: "Purchase Orders", path: "/purchase-orders", icon: <ShoppingCart size={16} />, group: "Inventory", moduleKey: "purchase-orders", permission: "purchase-orders.view" },
+  { label: "Stock In (GRN)", path: "/stock-in", icon: <Boxes size={16} />, group: "Inventory", moduleKey: "stock-in", permission: "stock-in.view" },
+  { label: "Stock Out (Issue)", path: "/stock-out", icon: <FileCheck2 size={16} />, group: "Inventory", moduleKey: "stock-out", permission: "stock-out.view" },
+  { label: "Stock Ledger", path: "/stock-ledger", icon: <Scale size={16} />, group: "Inventory", moduleKey: "stock-ledger", permission: "stock-ledger.view" },
 
-  { label: "Customer Orders", path: "/customer-orders", icon: <ClipboardCheck size={16} />, group: "Production", permission: "customer-orders.view" },
-  { label: "Machine Planning", path: "/production-plans", icon: <Cpu size={16} />, group: "Production", permission: "production-plans.view" },
-  { label: "Floor Job Cards", path: "/job-cards", icon: <Factory size={16} />, group: "Production", permission: "job-cards.view" },
-  { label: "Shift Closing", path: "/shift-closings", icon: <Clock size={16} />, group: "Production", permission: "shift-closings.view" },
-  { label: "Packing & FG", path: "/packing", icon: <PackageCheck size={16} />, group: "Fulfillment", permission: "packing.view" },
-  { label: "Dispatch", path: "/dispatch", icon: <Truck size={16} />, group: "Fulfillment", permission: "dispatch.view" },
+  { label: "Customer Orders", path: "/customer-orders", icon: <ClipboardCheck size={16} />, group: "Production", moduleKey: "customer-orders", permission: "customer-orders.view" },
+  { label: "Machine Planning", path: "/production-plans", icon: <Cpu size={16} />, group: "Production", moduleKey: "production-plans", permission: "production-plans.view" },
+  { label: "Floor Job Cards", path: "/job-cards", icon: <Factory size={16} />, group: "Production", moduleKey: "job-cards", permission: "job-cards.view" },
+  { label: "Shift Closing", path: "/shift-closings", icon: <Clock size={16} />, group: "Production", moduleKey: "shift-closings", permission: "shift-closings.view" },
+  { label: "Packing & FG", path: "/packing", icon: <PackageCheck size={16} />, group: "Fulfillment", moduleKey: "packing", permission: "packing.view" },
+  { label: "Dispatch", path: "/dispatch", icon: <Truck size={16} />, group: "Fulfillment", moduleKey: "dispatch", permission: "dispatch.view" },
 
-  { label: "MIS Reports", path: "/reports", icon: <BarChart3 size={16} />, group: "Governance", permission: "reports.view" },
-  { label: "Plant Masters", path: "/masters", icon: <Cog size={16} />, group: "Governance", permission: "masters.view" },
-  { label: "Employees & Access", path: "/users", icon: <Users size={16} />, group: "Governance", permission: "users.view" },
-  { label: "Roles & Matrix", path: "/roles", icon: <ShieldCheck size={16} />, group: "Governance", permission: "roles.view" },
-  { label: "Factory Rules", path: "/settings", icon: <Settings size={16} />, group: "Governance", permission: "settings.view" },
-  { label: "Audit Trail", path: "/audit-logs", icon: <Activity size={16} />, group: "Governance", permission: "audit-logs.view" },
+  { label: "MIS Reports", path: "/reports", icon: <BarChart3 size={16} />, group: "Governance", moduleKey: "reports", permission: "reports.view" },
+  { label: "Plant Masters", path: "/masters", icon: <Cog size={16} />, group: "Governance", moduleKey: "masters", permission: "masters.view" },
+  { label: "Employees & Access", path: "/users", icon: <Users size={16} />, group: "Governance", moduleKey: "users", permission: "users.view" },
+  { label: "Roles & Matrix", path: "/roles", icon: <ShieldCheck size={16} />, group: "Governance", moduleKey: "roles", permission: "roles.view" },
+  { label: "Factory Rules", path: "/settings", icon: <Settings size={16} />, group: "Governance", moduleKey: "settings", permission: "settings.view" },
+  { label: "Audit Trail", path: "/audit-logs", icon: <Activity size={16} />, group: "Governance", moduleKey: "audit-logs", permission: "audit-logs.view" },
+  { label: "Subscription & Plan", path: "/subscription", icon: <Crown size={16} />, group: "Governance", moduleKey: "subscription", permission: "subscription.view" },
+  { label: "Provider Master Console", path: "/provider-console", icon: <ShieldCheck size={16} />, group: "SaaS Provider", moduleKey: "saas-provider", permission: "saas-provider.view" },
 ];
 
 export const MainShell: React.FC = () => {
   const { isDark, toggleTheme, navLayout, toggleNavLayout } = useTheme();
-  const { user, logout, hasPermission } = useAuth();
+  const { user, subscription, logout, hasPermission, hasModuleAccess, isProviderSuperAdmin } = useAuth();
   const { alerts, unreadCount, markAsRead } = useAlerts();
   const navigate = useNavigate();
   const location = useLocation();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alertDrawerOpen, setAlertDrawerOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Collapsible Sidebar State
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem("hmq_sidebar_collapsed") === "true";
+  });
+
+  // Collapsible Submenu Groups State (persisted)
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem("hmq_nav_collapsed_groups");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("hmq_sidebar_collapsed", String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    localStorage.setItem("hmq_nav_collapsed_groups", JSON.stringify(collapsedGroups));
+  }, [collapsedGroups]);
+
+  const toggleGroup = (group: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
+  };
 
   const visibleNavItems = useMemo(
-    () => NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission)),
-    [user, hasPermission]
+    () =>
+      NAV_ITEMS.filter(
+        (item) =>
+          hasModuleAccess(item.moduleKey) &&
+          (!item.permission || hasPermission(item.permission))
+      ),
+    [user, subscription, hasPermission, hasModuleAccess]
   );
 
   const isRouteActive = (targetPath: string) => {
@@ -62,6 +98,14 @@ export const MainShell: React.FC = () => {
     const target = targetPath.replace(/\/+$/, "") || "/";
     return current === target;
   };
+
+  // Auto-expand submenu group containing active route
+  useEffect(() => {
+    const activeItem = visibleNavItems.find((item) => isRouteActive(item.path));
+    if (activeItem && collapsedGroups[activeItem.group]) {
+      setCollapsedGroups((prev) => ({ ...prev, [activeItem.group]: false }));
+    }
+  }, [location.pathname, visibleNavItems]);
 
   const groupedNav = useMemo(() => {
     return visibleNavItems.reduce<Record<string, NavItem[]>>((acc, item) => {
@@ -71,22 +115,46 @@ export const MainShell: React.FC = () => {
     }, {});
   }, [visibleNavItems]);
 
-  const primaryTopNav = useMemo(() => visibleNavItems.filter((i) => i.group !== "Governance"), [visibleNavItems]);
-  const dropdownTopNav = useMemo(() => visibleNavItems.filter((i) => i.group === "Governance"), [visibleNavItems]);
+  const primaryTopNav = useMemo(() => visibleNavItems.filter((i) => !["Governance", "SaaS Provider"].includes(i.group)), [visibleNavItems]);
+  const dropdownTopNav = useMemo(() => visibleNavItems.filter((i) => ["Governance", "SaaS Provider"].includes(i.group)), [visibleNavItems]);
 
-  const BrandBadge = () => (
-    <div onClick={() => navigate("/")} className="flex items-center gap-2.5 cursor-pointer select-none">
-      <div className="h-9 w-9 rounded-xl bg-[#10B981] flex items-center justify-center text-white shadow-[0_6px_16px_-3px_rgba(16,185,129,0.55)] font-heading font-extrabold text-sm">
-        HMQ
+  const PlanBadgePill = () => {
+    if (!subscription) return null;
+    const isEnterprise = subscription.planCode === "ENTERPRISE";
+    return (
+      <button
+        type="button"
+        onClick={() => navigate(isProviderSuperAdmin ? "/provider-console" : "/subscription")}
+        title={isProviderSuperAdmin ? "Open Provider Master Console" : "Manage Subscription Plan"}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide transition-all cursor-pointer ${
+          subscription.isExpired && !isProviderSuperAdmin
+            ? "border-rose-500/40 bg-rose-500/12 text-rose-500"
+            : isEnterprise
+              ? "border-[#2563EB]/35 bg-[#2563EB]/12 text-[#1D4ED8] dark:text-[#60A5FA]"
+              : "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300"
+        }`}
+      >
+        <Crown size={12} />
+        <span>{isProviderSuperAdmin ? "PROVIDER" : subscription.planCode}</span>
+      </button>
+    );
+  };
+
+  const BrandBadge = ({ compact = false }: { compact?: boolean }) => (
+    <div onClick={() => navigate("/")} className="flex items-center gap-2.5 cursor-pointer select-none min-w-0">
+      <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] flex items-center justify-center text-white shadow-[0_6px_16px_-3px_rgba(37,99,235,0.5)] font-heading font-extrabold text-xs">
+        {subscription?.organizationName?.slice(0, 3).toUpperCase() || "ERP"}
       </div>
-      <div>
-        <div className="font-heading font-extrabold text-sm tracking-tight text-[var(--text-primary)] leading-none">
-          HMQ Shoes Venture
+      {!compact && (
+        <div className="min-w-0">
+          <div className="font-heading font-extrabold text-sm tracking-tight text-[var(--text-primary)] leading-none truncate">
+            {subscription?.organizationName || "HMQ Shoes Venture"}
+          </div>
+          <div className="text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] tracking-wider uppercase mt-1 truncate">
+            Sole Manufacturing ERP
+          </div>
         </div>
-        <div className="text-[10px] font-semibold text-[#059669] dark:text-[#34D399] tracking-wider uppercase mt-0.5">
-          Sole Manufacturing ERP
-        </div>
-      </div>
+      )}
     </div>
   );
 
@@ -108,14 +176,15 @@ export const MainShell: React.FC = () => {
 
   const ControlCluster = () => (
     <div className="flex items-center gap-2">
+      <PlanBadgePill />
       <AlertBellButton />
       <button
         type="button"
         onClick={toggleNavLayout}
         title={navLayout === "sidebar" ? "Switch to Top Bar Layout" : "Switch to Sidebar Layout"}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors cursor-pointer"
+        className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors cursor-pointer"
       >
-        {navLayout === "sidebar" ? <PanelTop size={14} className="text-[#10B981]" /> : <PanelLeft size={14} className="text-[#10B981]" />}
+        {navLayout === "sidebar" ? <PanelTop size={14} className="text-[#2563EB]" /> : <PanelLeft size={14} className="text-[#2563EB]" />}
         <span className="hidden xl:inline">{navLayout === "sidebar" ? "Top Bar" : "Sidebar"}</span>
       </button>
       <button
@@ -134,6 +203,78 @@ export const MainShell: React.FC = () => {
       >
         <LogOut size={15} />
       </button>
+    </div>
+  );
+
+  const renderNavGroups = (compact = false, onNavigate?: () => void) => (
+    <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-3">
+      {Object.entries(groupedNav).map(([group, items]) => {
+        const isGroupCollapsed = Boolean(collapsedGroups[group]) && !compact;
+        const hasActiveChild = items.some((it) => isRouteActive(it.path));
+
+        return (
+          <div key={group} className="rounded-2xl border border-transparent">
+            {!compact ? (
+              <button
+                type="button"
+                onClick={() => toggleGroup(group)}
+                className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70 transition-colors cursor-pointer"
+              >
+                <span className={hasActiveChild ? "text-[#2563EB] dark:text-[#60A5FA]" : ""}>
+                  {group}
+                </span>
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform duration-200 ${isGroupCollapsed ? "-rotate-90" : "rotate-0"}`}
+                />
+              </button>
+            ) : (
+              <div className="h-px bg-[var(--border-color)] my-1.5 mx-2" />
+            )}
+
+            <AnimatePresence initial={false}>
+              {!isGroupCollapsed && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.18, ease: "easeInOut" }}
+                  className="overflow-hidden flex flex-col gap-0.5 mt-1"
+                >
+                  {items.map((item) => {
+                    const active = isRouteActive(item.path);
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={onNavigate}
+                        title={compact ? item.label : undefined}
+                        className={`group relative flex items-center ${compact ? "justify-center px-2 py-2.5" : "gap-2.5 px-3.5 py-2"} rounded-xl text-xs font-semibold transition-colors ${
+                          active
+                            ? "text-white font-bold"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="hmq_sidebar_active_pill"
+                            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-[0_4px_14px_-3px_rgba(37,99,235,0.45)]"
+                          />
+                        )}
+                        <span className={`relative z-10 shrink-0 ${active ? "text-white" : "text-[var(--text-muted)] group-hover:text-[#2563EB]"}`}>
+                          {item.icon}
+                        </span>
+                        {!compact && <span className="relative z-10 truncate">{item.label}</span>}
+                      </Link>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -157,7 +298,7 @@ export const MainShell: React.FC = () => {
           >
             <div className="px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#10B981] animate-ping" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB] animate-ping" />
                 <div>
                   <h3 className="font-heading font-extrabold text-sm text-[var(--text-primary)]">
                     Live Factory & Stock Alerts
@@ -169,7 +310,7 @@ export const MainShell: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
-                  <button type="button" onClick={() => markAsRead()} className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer">
+                  <button type="button" onClick={() => markAsRead()} className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer">
                     <CheckCheck size={13} /> Mark all read
                   </button>
                 )}
@@ -191,7 +332,7 @@ export const MainShell: React.FC = () => {
                       ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
                       : al.severity === "warning"
                         ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
+                        : "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30";
                   return (
                     <div
                       key={al._id}
@@ -201,7 +342,7 @@ export const MainShell: React.FC = () => {
                         if (al.route) navigate(al.route);
                       }}
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                        al.isRead ? "border-[var(--border-color)] bg-[var(--bg-subtle)]/40 opacity-75" : "border-[#10B981]/35 bg-[var(--bg-subtle)]/90 shadow-xs"
+                        al.isRead ? "border-[var(--border-color)] bg-[var(--bg-subtle)]/40 opacity-75" : "border-[#2563EB]/35 bg-[var(--bg-subtle)]/90 shadow-xs"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -239,7 +380,7 @@ export const MainShell: React.FC = () => {
                     key={item.path}
                     to={item.path}
                     className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
-                      active ? "bg-[#111827] text-white dark:bg-[#10B981] dark:text-[#111827] shadow-sm" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      active ? "bg-[#2563EB] text-white shadow-sm" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {item.icon}
@@ -255,14 +396,14 @@ export const MainShell: React.FC = () => {
                     <ChevronDown size={13} />
                   </button>
                   {settingsOpen && (
-                    <div onMouseLeave={() => setSettingsOpen(false)} className="absolute right-0 mt-2 w-56 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-2 shadow-xl z-40">
+                    <div onMouseLeave={() => setSettingsOpen(false)} className="absolute right-0 mt-2 w-60 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-2 shadow-xl z-40">
                       {dropdownTopNav.map((item) => (
                         <Link
                           key={item.path}
                           to={item.path}
                           onClick={() => setSettingsOpen(false)}
                           className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                            isRouteActive(item.path) ? "bg-[#10B981]/15 text-[#059669] dark:text-[#34D399]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                            isRouteActive(item.path) ? "bg-[#2563EB]/15 text-[#1D4ED8] dark:text-[#60A5FA]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                           }`}
                         >
                           {item.icon}
@@ -283,7 +424,7 @@ export const MainShell: React.FC = () => {
         </main>
 
         <footer className="border-t border-[var(--border-color)] py-3.5 px-6 text-center text-[11px] text-[var(--text-muted)]">
-          © {new Date().getFullYear()} × HMQ Shoes Venture Manufacturing ERP • Powered by Openlogic Systems
+          © {new Date().getFullYear()} × {subscription?.organizationName || "HMQ Shoes Venture"} Manufacturing ERP • Powered by Techezy Hub
         </footer>
         {renderLiveAlertDrawer()}
       </div>
@@ -292,75 +433,105 @@ export const MainShell: React.FC = () => {
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-card)] sticky top-0 h-screen">
-        <div className="p-5 border-b border-[var(--border-color)]">
-          <BrandBadge />
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`hidden lg:flex shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-card)] sticky top-0 h-screen transition-all duration-200 ${
+          sidebarCollapsed ? "w-[78px]" : "w-64"
+        }`}
+      >
+        <div className={`p-4 border-b border-[var(--border-color)] flex items-center ${sidebarCollapsed ? "justify-center" : "justify-between"}`}>
+          <BrandBadge compact={sidebarCollapsed} />
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(true)}
+              title="Collapse Sidebar"
+              className="h-7 w-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-secondary)] cursor-pointer transition-colors"
+            >
+              <ChevronLeft size={14} />
+            </button>
+          )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3.5 py-4 flex flex-col gap-5">
-          {Object.entries(groupedNav).map(([group, items]) => (
-            <div key={group}>
-              <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
-                {group}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {items.map((item) => {
-                  const active = isRouteActive(item.path);
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`group relative flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                        active ? "text-white dark:text-[#111827] font-bold" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="hmq_sidebar_active_pill"
-                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-[#111827] dark:bg-[#10B981] shadow-sm"
-                        />
-                      )}
-                      <span className={`relative z-10 ${active ? "text-[#34D399] dark:text-[#111827]" : "text-[var(--text-muted)] group-hover:text-[#10B981]"}`}>
-                        {item.icon}
-                      </span>
-                      <span className="relative z-10">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+        {sidebarCollapsed && (
+          <div className="pt-2.5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              title="Expand Sidebar"
+              className="h-7 w-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-secondary)] cursor-pointer transition-colors"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
 
-        <div className="p-4 border-t border-[var(--border-color)]">
-          <div className="flex items-center gap-3 rounded-2xl bg-[var(--bg-subtle)] p-2.5">
-            <div className="h-9 w-9 rounded-full bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center font-heading font-bold text-xs">
+        {renderNavGroups(sidebarCollapsed)}
+
+        <div className="p-3.5 border-t border-[var(--border-color)]">
+          <div className={`flex items-center ${sidebarCollapsed ? "justify-center p-2" : "gap-3 p-2.5"} rounded-2xl bg-[var(--bg-subtle)]`}>
+            <div className="h-9 w-9 shrink-0 rounded-full bg-[#2563EB]/18 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center font-heading font-bold text-xs">
               {user?.fullName?.slice(0, 2).toUpperCase() || "HQ"}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-[var(--text-primary)] truncate">{user?.fullName || "HMQ Operator"}</div>
-              <div className="text-[11px] text-[var(--text-muted)] truncate">{user?.role?.name || "Staff"} {user?.employeeCode ? `• ${user.employeeCode}` : ""}</div>
-            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-[var(--text-primary)] truncate">{user?.fullName || "Operator"}</div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                  {user?.role?.name || "Staff"} {user?.employeeCode ? `• ${user.employeeCode}` : ""}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </aside>
 
+      {/* Mobile Slide-out Sidebar */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 bg-black/45 backdrop-blur-xs" />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              className="relative z-10 w-64 bg-[var(--bg-card)] border-r border-[var(--border-color)] h-full flex flex-col"
+            >
+              <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+                <BrandBadge />
+                <button type="button" onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-lg text-[var(--text-muted)]">
+                  <X size={16} />
+                </button>
+              </div>
+              {renderNavGroups(false, () => setMobileMenuOpen(false))}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-14 border-b border-[var(--border-color)] bg-[var(--bg-card)]/85 backdrop-blur-md px-6 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-            <span className="inline-block h-2 w-2 rounded-full bg-[#10B981]" />
-            <span>HMQ Shoes Venture • Sole Manufacturing Unit (Live)</span>
+        <header className="sticky top-0 z-20 h-14 border-b border-[var(--border-color)] bg-[var(--bg-card)]/90 backdrop-blur-md px-5 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-[var(--text-muted)] min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden h-8 w-8 rounded-lg border border-[var(--border-color)] flex items-center justify-center text-[var(--text-primary)]"
+            >
+              <Menu size={15} />
+            </button>
+            <span className="inline-block h-2 w-2 rounded-full bg-[#2563EB] shrink-0" />
+            <span className="truncate font-medium">
+              {subscription?.organizationName || "HMQ Shoes Venture"} • {subscription?.planName || "Trial"}
+            </span>
           </div>
           <ControlCluster />
         </header>
 
-        <main className="flex-1 px-6 py-6 max-w-[1480px] w-full mx-auto">
+        <main className="flex-1 px-5 sm:px-6 py-6 max-w-[1480px] w-full mx-auto">
           <Outlet />
         </main>
 
         <footer className="border-t border-[var(--border-color)] py-3 px-6 text-center text-[11px] text-[var(--text-muted)]">
-          © {new Date().getFullYear()} × HMQ Shoes Venture Manufacturing ERP • Powered by Openlogic Systems
+          © {new Date().getFullYear()} × {subscription?.organizationName || "HMQ Shoes Venture"} Manufacturing ERP • Powered by Techezy Hub
         </footer>
       </div>
       {renderLiveAlertDrawer()}

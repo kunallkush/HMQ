@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
-import { PageHeader } from "@/components/PageHeader";
+import { CommonRadioGroup, CommonSwitch, PageHeader } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const FactorySettingsPage: React.FC = () => {
@@ -17,7 +17,9 @@ export const FactorySettingsPage: React.FC = () => {
   });
 
   useEffect(() => {
-    api.get("/erp/settings").then((res) => { if (res.data?.data) setRules(res.data.data); });
+    api.get("/erp/settings").then((res) => {
+      if (res.data?.data) setRules(res.data.data);
+    });
   }, []);
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -34,27 +36,44 @@ export const FactorySettingsPage: React.FC = () => {
         description="Configure PO requirements, stock valuation method, order material reservation, and approval gates."
       />
       <form onSubmit={saveSettings} className={`${COMMON_UI.bentoCard} p-6 max-w-3xl flex flex-col gap-4`}>
-        <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer">
-          <span className="text-xs font-bold">Allow Stock In (GRN) receiving without a Purchase Order</span>
-          <input type="checkbox" checked={rules.allowGrnWithoutPo} onChange={(e) => setRules({ ...rules, allowGrnWithoutPo: e.target.checked })} className="accent-[#10B981] w-4 h-4" />
-        </label>
-        <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer">
-          <span className="text-xs font-bold">Reserve Raw Material Stock automatically upon GM Order Approval</span>
-          <input type="checkbox" checked={rules.reserveStockOnOrderApproval} onChange={(e) => setRules({ ...rules, reserveStockOnOrderApproval: e.target.checked })} className="accent-[#10B981] w-4 h-4" />
-        </label>
-        <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer">
-          <span className="text-xs font-bold">Track Die/Moulds as Inventory Stock Items (instead of Master Catalog only)</span>
-          <input type="checkbox" checked={rules.trackDieAsStockItem} onChange={(e) => setRules({ ...rules, trackDieAsStockItem: e.target.checked })} className="accent-[#10B981] w-4 h-4" />
-        </label>
-        <div>
-          <label className="block text-xs font-bold mb-1">Inventory Valuation Method</label>
-          <select value={rules.valuationMethod} onChange={(e) => setRules({ ...rules, valuationMethod: e.target.value })} className={COMMON_UI.inputBase}>
-            <option value="WEIGHTED_AVG">Weighted Average Rate</option>
-            <option value="FIFO">First-In First-Out (FIFO)</option>
-          </select>
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
+          <CommonSwitch
+            checked={Boolean(rules.allowGrnWithoutPo)}
+            onChange={(val) => setRules({ ...rules, allowGrnWithoutPo: val })}
+            label="Allow Stock In (GRN) receiving without a Purchase Order"
+            description="Permits direct inward receiving entries when no PO is linked"
+          />
         </div>
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
+          <CommonSwitch
+            checked={Boolean(rules.reserveStockOnOrderApproval)}
+            onChange={(val) => setRules({ ...rules, reserveStockOnOrderApproval: val })}
+            label="Reserve Raw Material Stock automatically upon GM Order Approval"
+            description="Allocates BOM raw material quantities immediately upon GM sign-off"
+          />
+        </div>
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
+          <CommonSwitch
+            checked={Boolean(rules.trackDieAsStockItem)}
+            onChange={(val) => setRules({ ...rules, trackDieAsStockItem: val })}
+            label="Track Die/Moulds as Inventory Stock Items"
+            description="Maintain stock quantities alongside master catalog compatibility"
+          />
+        </div>
+        <CommonRadioGroup
+          label="Inventory Valuation Method"
+          layout="cards"
+          value={rules.valuationMethod}
+          onChange={(val) => setRules({ ...rules, valuationMethod: val })}
+          options={[
+            { label: "Weighted Average Rate", value: "WEIGHTED_AVG", description: "Recalculates moving average cost on every GRN post" },
+            { label: "First-In First-Out (FIFO)", value: "FIFO", description: "Values stock consumption using oldest batch rates first" },
+          ]}
+        />
         <div className="pt-2">
-          <button type="submit" className={COMMON_UI.pillBtnPrimary}><Save size={14} /> Save Factory Rules</button>
+          <button type="submit" className={COMMON_UI.pillBtnPrimary}>
+            <Save size={14} /> Save Factory Rules
+          </button>
         </div>
       </form>
     </div>

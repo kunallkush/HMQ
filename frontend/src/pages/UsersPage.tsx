@@ -3,11 +3,17 @@ import { KeyRound, Pencil, Plus, Shield, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import {
+  CodePill,
+  CommonCheckbox,
+  CommonDataGrid,
+  CommonInput,
+  CommonSelect,
+  ConfirmDialog,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const UsersPage: React.FC = () => {
@@ -90,7 +96,7 @@ export const UsersPage: React.FC = () => {
   const columns: GridColumn[] = [
     { key: "employeeCode", title: "Emp ID", width: 120, pinned: true, locked: true, render: (r) => <CodePill code={r.employeeCode} /> },
     { key: "fullName", title: "Employee", width: 220, render: (r) => <div><div className="font-bold">{r.fullName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.email}</div></div> },
-    { key: "role", title: "Assigned Role", width: 170, render: (r) => <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10B981]/12 text-[#059669] dark:text-[#34D399] text-xs font-bold"><Shield size={12} /> {r.role?.name}</span> },
+    { key: "role", title: "Assigned Role", width: 170, render: (r) => <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/12 text-[#1D4ED8] dark:text-[#60A5FA] text-xs font-bold"><Shield size={12} /> {r.role?.name}</span> },
     { key: "department", title: "Dept / Shift", width: 160, render: (r) => `${r.department} (${r.shift})` },
     {
       key: "overrides", title: "User-Wise Overrides", width: 210,
@@ -100,7 +106,7 @@ export const UsersPage: React.FC = () => {
         if (!g && !rev) return <span className="text-xs text-[var(--text-muted)]">Inherited from Role</span>;
         return (
           <div className="flex items-center gap-1.5 text-[11px] font-bold">
-            {g > 0 && <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600">+{g} Extra</span>}
+            {g > 0 && <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">+{g} Extra</span>}
             {rev > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600">-{rev} Restricted</span>}
           </div>
         );
@@ -111,7 +117,7 @@ export const UsersPage: React.FC = () => {
       render: (r) => (
         <div className="inline-flex items-center gap-1.5">
           {hasPermission("users.edit") && (
-            <button type="button" onClick={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#059669] cursor-pointer"><Pencil size={14} /></button>
+            <button type="button" onClick={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] cursor-pointer"><Pencil size={14} /></button>
           )}
           {hasPermission("users.delete") && <button type="button" onClick={() => setDeleteTarget(r)} className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer"><Trash2 size={14} /></button>}
         </div>
@@ -129,30 +135,44 @@ export const UsersPage: React.FC = () => {
       />
       <CommonDataGrid gridId="hmq_users_list" columns={columns} data={users} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingUser ? `Edit Employee: ${editingUser.fullName}` : "Register Factory Employee"} widthClass="max-w-4xl">
+      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingUser ? `Edit Employee: ${editingUser.fullName}` : "Register Factory Employee"} maxWidthClass="max-w-4xl">
         <form onSubmit={handleSave} className="flex flex-col gap-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label className="block text-xs font-bold mb-1">Employee ID *</label><input required disabled={Boolean(editingUser)} value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} placeholder="HMQ-102" className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Full Name *</label><input required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Email *</label><input type="email" required disabled={Boolean(editingUser)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Password</label><input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={editingUser ? "Leave blank to keep" : "Default: Hmq@12345"} className={COMMON_UI.inputBase} /></div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Primary Role *</label>
-              <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value, grantedPermissions: [], revokedPermissions: [] })} className={COMMON_UI.inputBase}>
-                {roles.map((r) => <option key={r._id} value={r._id}>{r.name}</option>)}
-              </select>
-            </div>
+            <CommonInput label="Employee ID" required disabled={Boolean(editingUser)} value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} placeholder="HMQ-102" />
+            <CommonInput label="Full Name" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+            <CommonInput label="Email" type="email" required disabled={Boolean(editingUser)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <CommonInput label="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={editingUser ? "Leave blank to keep" : "Default: Hmq@12345"} />
+            <CommonSelect
+              label="Primary Role"
+              required
+              clearable={false}
+              options={roles.map((r) => ({ label: r.name, value: r._id }))}
+              value={form.role}
+              onChange={(val) => setForm({ ...form, role: val, grantedPermissions: [], revokedPermissions: [] })}
+            />
             <div className="grid grid-cols-2 gap-2">
-              <div><label className="block text-xs font-bold mb-1">Department</label><select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className={COMMON_UI.inputBase}><option>Production</option><option>Store & Purchase</option><option>Packing & Dispatch</option><option>Accounts</option><option>Management</option></select></div>
-              <div><label className="block text-xs font-bold mb-1">Shift</label><select value={form.shift} onChange={(e) => setForm({ ...form, shift: e.target.value })} className={COMMON_UI.inputBase}><option>Day</option><option>Night</option><option>General</option></select></div>
+              <CommonSelect
+                label="Department"
+                clearable={false}
+                options={["Production", "Store & Purchase", "Packing & Dispatch", "Accounts", "Management"].map((d) => ({ label: d, value: d }))}
+                value={form.department}
+                onChange={(val) => setForm({ ...form, department: val })}
+              />
+              <CommonSelect
+                label="Shift"
+                clearable={false}
+                options={["Day", "Night", "General"].map((s) => ({ label: s, value: s }))}
+                value={form.shift}
+                onChange={(val) => setForm({ ...form, shift: val })}
+              />
             </div>
           </div>
 
           <div className="border-t border-[var(--border-color)] pt-4">
-            <div className="text-xs font-extrabold flex items-center gap-1.5 mb-2"><KeyRound size={14} className="text-[#10B981]" /><span>User-Wise Module Permission Overrides</span></div>
+            <div className="text-xs font-extrabold flex items-center gap-1.5 mb-2"><KeyRound size={14} className="text-[#2563EB]" /><span>User-Wise Module Permission Overrides</span></div>
             <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)] max-h-80">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 bg-[var(--grid-header)] text-[#065F46] dark:text-[#A7F3D0]">
+                <thead className="sticky top-0 bg-[var(--grid-header)] text-[#1E3A8A] dark:text-[#BFDBFE]">
                   <tr>
                     <th className="p-2.5 font-bold">Module</th>
                     {ALL_ACTIONS.map((a) => <th key={a} className="p-2 text-center font-bold uppercase text-[10px]">{a}</th>)}
@@ -169,7 +189,11 @@ export const UsersPage: React.FC = () => {
                         const isOverridden = form.grantedPermissions.includes(permName) || form.revokedPermissions.includes(permName);
                         return (
                           <td key={act} className={`p-2 text-center ${isOverridden ? "bg-amber-500/10" : ""}`}>
-                            {supported ? <input type="checkbox" checked={checked} disabled={isOwnerRole} onChange={() => toggleUserAction(permName)} className="accent-[#10B981] w-3.5 h-3.5 rounded cursor-pointer" /> : <span className="opacity-30">—</span>}
+                            {supported ? (
+                              <div className="inline-flex justify-center">
+                                <CommonCheckbox checked={checked} disabled={isOwnerRole} onChange={() => toggleUserAction(permName)} />
+                              </div>
+                            ) : <span className="opacity-30">—</span>}
                           </td>
                         );
                       })}
@@ -187,7 +211,7 @@ export const UsersPage: React.FC = () => {
         </form>
       </SlideOverDrawer>
 
-      <ConfirmDialog open={Boolean(deleteTarget)} title="Remove Employee" message={`Deactivate ${deleteTarget?.fullName}?`} onCancel={() => setDeleteTarget(null)} onConfirm={async () => { await api.delete(`/users/${deleteTarget._id}`); toast.success("Removed"); setDeleteTarget(null); loadData(); }} />
+      <ConfirmDialog open={Boolean(deleteTarget)} title="Remove Employee" description={`Deactivate ${deleteTarget?.fullName}?`} onClose={() => setDeleteTarget(null)} onConfirm={async () => { await api.delete(`/users/${deleteTarget._id}`); toast.success("Removed"); setDeleteTarget(null); loadData(); }} />
     </div>
   );
 };

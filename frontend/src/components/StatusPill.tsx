@@ -12,8 +12,8 @@ export const StatusPill: React.FC<{ status?: string | boolean }> = ({ status }) 
 
   if (isGreen) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 border border-emerald-500/25 text-[#059669] dark:text-[#34D399] px-2.5 py-1 text-[11.5px] font-semibold leading-none whitespace-nowrap">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/12 border border-blue-500/25 text-[#1D4ED8] dark:text-[#60A5FA] px-2.5 py-1 text-[11.5px] font-semibold leading-none whitespace-nowrap">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
         {label}
       </span>
     );

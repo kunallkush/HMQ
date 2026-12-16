@@ -27,7 +27,7 @@ export const MOCK_DASHBOARD_STATS = {
     ],
   },
   sourceHealth: [
-    { name: "Direct & Referral", value: 4520, color: "#10B981" },
+    { name: "Direct & Referral", value: 4520, color: "#2563EB" },
     { name: "Paid Campaigns", value: 2860, color: "#1E293B" },
     { name: "Webinar Funnel", value: 1861, color: "#6EE7B7" },
   ],

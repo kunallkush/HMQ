@@ -16,11 +16,11 @@ export const CodePill: React.FC<{ code: string }> = ({ code }) => {
       type="button"
       onClick={handleCopy}
       title="Click to copy code"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/8 hover:border-[#10B981] hover:bg-emerald-500/15 px-2.5 py-1 font-mono text-[11.5px] font-semibold text-[#059669] dark:text-[#34D399] leading-none transition-all cursor-pointer whitespace-nowrap shrink-0"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/25 bg-blue-500/8 hover:border-[#2563EB] hover:bg-blue-500/15 px-2.5 py-1 font-mono text-[11.5px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] leading-none transition-all cursor-pointer whitespace-nowrap shrink-0"
     >
       <span>{code}</span>
       {copied ? (
-        <Check size={12} className="text-[#10B981]" />
+        <Check size={12} className="text-[#2563EB]" />
       ) : (
         <Copy size={11} className="opacity-70" />
       )}

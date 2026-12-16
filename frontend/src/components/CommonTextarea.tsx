@@ -97,7 +97,7 @@ export const CommonTextarea = React.forwardRef<
                             ? "opacity-55 cursor-not-allowed bg-[var(--bg-subtle)]/50 border-[var(--border-color)]"
                             : error
                                 ? "bg-rose-500/[0.04] border-rose-500 ring-2 ring-rose-500/15"
-                                : "bg-[var(--bg-subtle)]/80 focus:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#10B981]/50 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/18"
+                                : "bg-[var(--bg-subtle)]/80 focus:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#2563EB]/50 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/18"
                         } ${className}`}
                     {...rest}
                 />

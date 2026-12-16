@@ -1,11 +1,20 @@
 import { verifyAccessToken } from "../utils/jwt.js";
 import User from "../models/User.model.js";
 import ApiError from "../utils/ApiError.js";
+import { ensureSubscription, resolveEffectivePlan } from "../services/subscription.service.js";
 
-export function resolveEffectivePermissions(user) {
+export function isProviderSuperAdmin(user) {
+  const roleName = String(user?.role?.name || "").toLowerCase();
+  return roleName === "super admin";
+}
+
+export function resolveEffectivePermissions(user, subscription = null) {
   if (!user || !user.role) return [];
   const roleName = String(user.role.name || "").toLowerCase();
-  if (roleName === "admin/owner" || roleName === "super admin") {
+  if (roleName === "super admin") {
+    return ["*"];
+  }
+  if (roleName === "admin/owner") {
     return ["*"];
   }
   const rolePerms = (user.role.permissions || []).map((p) =>
@@ -22,7 +31,17 @@ export function resolveEffectivePermissions(user) {
   for (const r of revokedSet) {
     merged.delete(r);
   }
-  return Array.from(merged);
+
+  const allowedModules = subscription?.allowedModules
+    ? new Set(subscription.allowedModules)
+    : null;
+
+  return Array.from(merged).filter((perm) => {
+    if (String(perm).startsWith("saas-provider.")) return false;
+    if (!allowedModules) return true;
+    const mod = String(perm).split(".")[0];
+    return allowedModules.has(mod);
+  });
 }
 
 export async function authenticate(req, res, next) {
@@ -48,8 +67,21 @@ export async function authenticate(req, res, next) {
       throw new ApiError(401, "User account is unavailable");
     }
 
-    user.effectivePermissions = resolveEffectivePermissions(user);
+    // SINGLE-DEVICE LOGIN CHECK: If another device signed in, activeSessionId changed
+    if (user.activeSessionId && payload.sid && user.activeSessionId !== payload.sid) {
+      throw new ApiError(
+        401,
+        "SESSION_REPLACED: You were logged out because your account was signed in on another screen/device."
+      );
+    }
+
+    const subDoc = await ensureSubscription();
+    const subscription = await resolveEffectivePlan(subDoc);
+
+    user.effectivePermissions = resolveEffectivePermissions(user, subscription);
+    user.isProviderSuperAdmin = isProviderSuperAdmin(user);
     req.user = user;
+    req.subscription = subscription;
     next();
   } catch (err) {
     next(

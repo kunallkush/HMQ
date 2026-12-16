@@ -3,10 +3,16 @@ import { CheckCircle2, PackageCheck, Plus, RotateCcw } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonDateInput,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const StockInPage: React.FC = () => {
@@ -61,11 +67,11 @@ export const StockInPage: React.FC = () => {
       key: "items", title: "Verification (Inv / Phys / Accepted / Dmg)", width: 290,
       render: (r) => r.items?.map((it: any, idx: number) => (
         <div key={idx} className="text-xs">
-          <strong>{it.material?.name}</strong>: Inv {it.invoiceQty} | Phys {it.physicalQty} | <span className="text-emerald-600 font-bold">Acc {it.acceptedQty}</span> | <span className="text-rose-500">Dmg/Rej {it.damagedQty + it.rejectedQty}</span>
+          <strong>{it.material?.name}</strong>: Inv {it.invoiceQty} | Phys {it.physicalQty} | <span className="text-blue-600 font-bold">Acc {it.acceptedQty}</span> | <span className="text-rose-500">Dmg/Rej {it.damagedQty + it.rejectedQty}</span>
         </div>
       )),
     },
-    { key: "status", title: "Workflow Status", width: 145, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
+    { key: "status", title: "Workflow Status", width: 145, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-blue-500/15 text-blue-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
     {
       key: "actions", title: "Workflow Actions", width: 240, align: "right",
       render: (r) => (
@@ -94,10 +100,11 @@ export const StockInPage: React.FC = () => {
       />
       <CommonDataGrid gridId="hmq_stock_in" columns={columns} data={grns} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Stock In (GRN) Entry" widthClass="max-w-2xl">
+      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Stock In (GRN) Entry" maxWidthClass="max-w-2xl">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (!form.supplier || !form.material) return toast.error("Supplier and raw material are required");
             try {
               await api.post("/inventory/stock-in", {
                 poRef: form.poRef || null,
@@ -121,35 +128,38 @@ export const StockInPage: React.FC = () => {
           className="flex flex-col gap-4"
         >
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Linked PO (Optional)</label>
-              <select value={form.poRef} onChange={(e) => setForm({ ...form, poRef: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Direct / Without PO</option>
-                {pos.map((p) => <option key={p._id} value={p._id}>{p.poNumber} — {p.supplier?.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Supplier *</label>
-              <select required value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Select Supplier</option>
-                {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-              </select>
-            </div>
-            <div><label className="block text-xs font-bold mb-1">Supplier Invoice No *</label><input required value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Invoice Date *</label><input type="date" required value={form.invoiceDate} onChange={(e) => setForm({ ...form, invoiceDate: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div className="col-span-2">
-              <label className="block text-xs font-bold mb-1">Raw Material *</label>
-              <select required value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Select Material</option>
-                {materials.map((m) => <option key={m._id} value={m._id}>{m.name} ({m.code})</option>)}
-              </select>
-            </div>
-            <div><label className="block text-xs font-bold mb-1">Invoice Qty *</label><input type="number" required value={form.invoiceQty} onChange={(e) => setForm({ ...form, invoiceQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Physical Received Qty *</label><input type="number" required value={form.physicalQty} onChange={(e) => setForm({ ...form, physicalQty: Number(e.target.value), acceptedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1 text-emerald-600">Accepted Usable Qty *</label><input type="number" required value={form.acceptedQty} onChange={(e) => setForm({ ...form, acceptedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1 text-rose-500">Damaged / Rejected Qty</label><input type="number" value={form.damagedQty} onChange={(e) => setForm({ ...form, damagedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Rate (₹) *</label><input type="number" required value={form.rate} onChange={(e) => setForm({ ...form, rate: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Batch / Lot No</label><input value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonSelect
+              label="Linked PO (Optional)"
+              placeholder="Direct / Without PO"
+              options={[{ label: "Direct / Without PO", value: "" }, ...pos.map((p) => ({ label: p.poNumber, value: p._id, subLabel: p.supplier?.name }))]}
+              value={form.poRef}
+              onChange={(val) => setForm({ ...form, poRef: val })}
+            />
+            <CommonSelect
+              label="Supplier"
+              required
+              placeholder="Select Supplier"
+              options={suppliers.map((s) => ({ label: s.name, value: s._id, badge: s.code }))}
+              value={form.supplier}
+              onChange={(val) => setForm({ ...form, supplier: val })}
+            />
+            <CommonInput label="Supplier Invoice No" required value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} />
+            <CommonDateInput label="Invoice Date" required value={form.invoiceDate} onChange={(val) => setForm({ ...form, invoiceDate: val })} />
+            <CommonSelect
+              className="col-span-2"
+              label="Raw Material"
+              required
+              placeholder="Select Material"
+              options={materials.map((m) => ({ label: m.name, value: m._id, badge: m.code }))}
+              value={form.material}
+              onChange={(val) => setForm({ ...form, material: val })}
+            />
+            <CommonInput label="Invoice Qty" type="number" required value={form.invoiceQty} onChange={(e) => setForm({ ...form, invoiceQty: Number(e.target.value) })} />
+            <CommonInput label="Physical Received Qty" type="number" required value={form.physicalQty} onChange={(e) => setForm({ ...form, physicalQty: Number(e.target.value), acceptedQty: Number(e.target.value) })} />
+            <CommonInput label="Accepted Usable Qty" type="number" required value={form.acceptedQty} onChange={(e) => setForm({ ...form, acceptedQty: Number(e.target.value) })} />
+            <CommonInput label="Damaged / Rejected Qty" type="number" value={form.damagedQty} onChange={(e) => setForm({ ...form, damagedQty: Number(e.target.value) })} />
+            <CommonInput label="Rate (₹)" type="number" prefixText="₹" required value={form.rate} onChange={(e) => setForm({ ...form, rate: Number(e.target.value) })} />
+            <CommonInput label="Batch / Lot No" value={form.batchNo} onChange={(e) => setForm({ ...form, batchNo: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

@@ -2,10 +2,16 @@ import React, { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonInput,
+  CommonSegmentedTabs,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const PlantMastersPage: React.FC = () => {
@@ -54,34 +60,37 @@ export const PlantMastersPage: React.FC = () => {
         actions={<button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Record</button>}
       />
 
-      <div className="flex flex-wrap gap-2">
-        {(["machines", "sole-products", "colours", "die-moulds"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={tab === t ? COMMON_UI.pillBtnPrimary : COMMON_UI.pillBtnGhost}
-          >
-            {t.replace("-", " ").toUpperCase()}
-          </button>
-        ))}
+      <div>
+        <CommonSegmentedTabs
+          id="plant_masters_tabs"
+          value={tab}
+          onChange={(val) => setTab(val as any)}
+          options={[
+            { label: "MACHINES", value: "machines" },
+            { label: "SOLE PRODUCTS", value: "sole-products" },
+            { label: "COLOURS", value: "colours" },
+            { label: "DIE MOULDS", value: "die-moulds" },
+          ]}
+        />
       </div>
 
       <CommonDataGrid gridId={`hmq_master_${tab}`} columns={columns} data={rows} loading={loading} onRefresh={loadData} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={`Add ${tab.toUpperCase()}`}>
-        <form onSubmit={async (e) => { e.preventDefault(); await api.post(`/erp/masters/${tab}`, form); toast.success("Master record saved"); setDrawerOpen(false); loadData(); }} className="flex flex-col gap-4">
-          <div><label className="block text-xs font-bold mb-1">Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={COMMON_UI.inputBase} /></div>
-          {tab === "machines" && <div><label className="block text-xs font-bold mb-1">Capacity Per Shift (Pairs)</label><input type="number" value={form.capacityPerShift} onChange={(e) => setForm({ ...form, capacityPerShift: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>}
-          {tab === "sole-products" && <div><label className="block text-xs font-bold mb-1">Sole Type</label><input value={form.soleType} onChange={(e) => setForm({ ...form, soleType: e.target.value })} className={COMMON_UI.inputBase} /></div>}
+        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post(`/erp/masters/${tab}`, form); toast.success("Master record saved"); setDrawerOpen(false); loadData(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to save"); } }} className="flex flex-col gap-4">
+          <CommonInput label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          {tab === "machines" && <CommonInput label="Capacity Per Shift (Pairs)" type="number" value={form.capacityPerShift} onChange={(e) => setForm({ ...form, capacityPerShift: Number(e.target.value) })} />}
+          {tab === "sole-products" && <CommonInput label="Sole Type" value={form.soleType} onChange={(e) => setForm({ ...form, soleType: e.target.value })} />}
+          {tab === "colours" && <CommonInput label="Hex Colour Code" value={form.hexCode} onChange={(e) => setForm({ ...form, hexCode: e.target.value })} />}
           {tab === "die-moulds" && (
-            <div>
-              <label className="block text-xs font-bold mb-1">Compatible Sole Product *</label>
-              <select required value={form.compatibleProduct} onChange={(e) => setForm({ ...form, compatibleProduct: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Select Sole Product</option>
-                {products.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
-              </select>
-            </div>
+            <CommonSelect
+              label="Compatible Sole Product"
+              required
+              placeholder="Select Sole Product"
+              options={products.map((p) => ({ label: p.name, value: p._id, badge: p.code }))}
+              value={form.compatibleProduct}
+              onChange={(val) => setForm({ ...form, compatibleProduct: val })}
+            />
           )}
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

@@ -179,7 +179,8 @@ export const PERMISSIONS = MODULES.flatMap((m) =>
 );
 
 export const ROLE_PRESETS = {
-  "Admin/Owner": PERMISSIONS,
+  "Super Admin": PERMISSIONS,
+  "Admin/Owner": PERMISSIONS.filter((p) => !p.startsWith("saas-provider.")),
   "GM/Approver": [
     "dashboard.view",
     "raw-materials.view",

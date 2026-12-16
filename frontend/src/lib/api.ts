@@ -5,7 +5,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api
 const api = axios.create({
   baseURL: BASE_URL,
   timeout: 30000,
-  withCredentials: true, // Browser ko httpOnly refreshToken cookie bhejne ke liye zaroori
+  withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
@@ -35,8 +35,20 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Agar server crash/offline hai (!error.response) ya 500 error hai, to refresh/logout mat karein
     if (!error.response || error.response.status >= 500) {
+      return Promise.reject(error);
+    }
+
+    const msg = String(error.response?.data?.message || "");
+    if (error.response.status === 401 && msg.includes("SESSION_REPLACED")) {
+      localStorage.removeItem("jsa_access_token");
+      localStorage.removeItem("jsa_crm_user");
+      localStorage.removeItem("jsa_subscription");
+      window.dispatchEvent(
+        new CustomEvent("jsa:auth-expired", {
+          detail: "You were logged out because your account was signed in on another screen.",
+        })
+      );
       return Promise.reject(error);
     }
 
@@ -81,13 +93,16 @@ api.interceptors.response.use(
       } catch (refreshError: any) {
         processQueue(refreshError, null);
 
-        // Sirf tabhi logout karein jab refresh endpoint explicitly 401/403 de
         const status = refreshError?.response?.status;
         if (status === 401 || status === 403) {
           localStorage.removeItem("jsa_access_token");
           localStorage.removeItem("jsa_crm_user");
-          // Hard reload (window.location.href) ki jagah custom event bhejein
-          window.dispatchEvent(new Event("jsa:auth-expired"));
+          localStorage.removeItem("jsa_subscription");
+          window.dispatchEvent(
+            new CustomEvent("jsa:auth-expired", {
+              detail: refreshError?.response?.data?.message || "Session expired. Please sign in again.",
+            })
+          );
         }
 
         return Promise.reject(refreshError);

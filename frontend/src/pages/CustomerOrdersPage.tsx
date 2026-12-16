@@ -3,10 +3,17 @@ import { CheckCircle2, Plus, RotateCcw, XCircle } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonDateInput,
+  CommonInput,
+  CommonRadioGroup,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const CustomerOrdersPage: React.FC = () => {
@@ -61,9 +68,9 @@ export const CustomerOrdersPage: React.FC = () => {
       key: "rmStatus", title: "Raw Material Check", width: 175,
       render: (r) => r.rmStatus?.hasShortage
         ? <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-[11px] font-extrabold">RM SHORTAGE</span>
-        : <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[11px] font-bold">RM AVAILABLE</span>,
+        : <span className="px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 text-[11px] font-bold">RM AVAILABLE</span>,
     },
-    { key: "status", title: "GM Status", width: 135, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Approved" ? "bg-emerald-500/15 text-emerald-600" : r.status === "Rejected" ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
+    { key: "status", title: "GM Status", width: 135, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Approved" ? "bg-blue-500/15 text-blue-600" : r.status === "Rejected" ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
     {
       key: "actions", title: "GM Decision", width: 230, align: "right",
       render: (r) => ["Submitted", "Draft", "Returned"].includes(r.status) && hasPermission("customer-orders.approve") ? (
@@ -87,33 +94,39 @@ export const CustomerOrdersPage: React.FC = () => {
       <CommonDataGrid gridId="hmq_customer_orders" columns={columns} data={orders} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Customer Sole Order">
-        <form onSubmit={async (e) => { e.preventDefault(); await api.post("/erp/customer-orders", { ...form, status: "Submitted" }); toast.success("Order submitted for GM approval"); setDrawerOpen(false); loadData(); }} className="flex flex-col gap-4">
-          <div><label className="block text-xs font-bold mb-1">Customer / Brand Name *</label><input required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} className={COMMON_UI.inputBase} /></div>
+        <form onSubmit={async (e) => { e.preventDefault(); if (!form.soleProduct || !form.colour || !form.deliveryDate) return toast.error("Sole product, colour, and delivery date are required"); try { await api.post("/erp/customer-orders", { ...form, status: "Submitted" }); toast.success("Order submitted for GM approval"); setDrawerOpen(false); loadData(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to submit order"); } }} className="flex flex-col gap-4">
+          <CommonInput label="Customer / Brand Name" required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Sole Product *</label>
-              <select required value={form.soleProduct} onChange={(e) => setForm({ ...form, soleProduct: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Select Sole</option>
-                {products.map((p) => <option key={p._id} value={p._id}>{p.name} ({p.code})</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Colour *</label>
-              <select required value={form.colour} onChange={(e) => setForm({ ...form, colour: e.target.value })} className={COMMON_UI.inputBase}>
-                <option value="">Select Colour</option>
-                {colours.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-              </select>
-            </div>
-            <div><label className="block text-xs font-bold mb-1">Quantity (Pairs) *</label><input type="number" required value={form.qty} onChange={(e) => setForm({ ...form, qty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Size Range</label><input value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">Delivery Date *</label><input type="date" required value={form.deliveryDate} onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Priority</label>
-              <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className={COMMON_UI.inputBase}>
-                <option>Normal</option><option>High</option><option>Urgent</option>
-              </select>
-            </div>
+            <CommonSelect
+              label="Sole Product"
+              required
+              placeholder="Select Sole"
+              options={products.map((p) => ({ label: p.name, value: p._id, badge: p.code }))}
+              value={form.soleProduct}
+              onChange={(val) => setForm({ ...form, soleProduct: val })}
+            />
+            <CommonSelect
+              label="Colour"
+              required
+              placeholder="Select Colour"
+              options={colours.map((c) => ({ label: c.name, value: c._id }))}
+              value={form.colour}
+              onChange={(val) => setForm({ ...form, colour: val })}
+            />
+            <CommonInput label="Quantity (Pairs)" type="number" required value={form.qty} onChange={(e) => setForm({ ...form, qty: Number(e.target.value) })} />
+            <CommonInput label="Size Range" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })} />
+            <CommonDateInput className="col-span-2" label="Delivery Date" required value={form.deliveryDate} onChange={(val) => setForm({ ...form, deliveryDate: val })} />
           </div>
+          <CommonRadioGroup
+            label="Order Priority"
+            value={form.priority}
+            onChange={(val) => setForm({ ...form, priority: val })}
+            options={[
+              { label: "Normal", value: "Normal" },
+              { label: "High", value: "High" },
+              { label: "Urgent", value: "Urgent" },
+            ]}
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Submit for GM Approval</button>

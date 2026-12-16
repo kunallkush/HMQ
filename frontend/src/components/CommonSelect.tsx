@@ -269,10 +269,10 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                 className={`group flex items-center justify-between gap-2 border transition-all select-none outline-none ${sizeClasses} ${shapeClasses} ${disabled
                     ? "opacity-55 cursor-not-allowed bg-[var(--bg-subtle)]/50 border-[var(--border-color)]"
                     : open
-                        ? "cursor-pointer bg-[var(--bg-card)] border-[#10B981] ring-2 ring-[#10B981]/18 shadow-xs"
+                        ? "cursor-pointer bg-[var(--bg-card)] border-[#2563EB] ring-2 ring-[#2563EB]/18 shadow-xs"
                         : error
                             ? "cursor-pointer bg-rose-500/[0.04] border-rose-500 ring-2 ring-rose-500/15"
-                            : "cursor-pointer bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#10B981]/50"
+                            : "cursor-pointer bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#2563EB]/50"
                     }`}
             >
                 <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
@@ -280,7 +280,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                         <span
                             className={`transition-colors shrink-0 ${error
                                 ? "text-rose-500"
-                                : "text-[var(--text-muted)] group-hover:text-[#10B981]"
+                                : "text-[var(--text-muted)] group-hover:text-[#2563EB]"
                                 }`}
                         >
                             {icon}
@@ -298,7 +298,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                             {selectedMulti.slice(0, maxTagCount).map((item) => (
                                 <span
                                     key={item.value}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#34D399] px-2.5 py-0.5 text-[11px] font-bold leading-tight"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#1D4ED8] dark:text-[#60A5FA] px-2.5 py-0.5 text-[11px] font-bold leading-tight"
                                 >
                                     <span className="truncate max-w-[120px]">{item.label}</span>
                                     <button
@@ -325,7 +325,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                 {selectedSingle?.label}
                             </span>
                             {selectedSingle?.badge && (
-                                <span className="rounded-full bg-[#10B981]/12 px-2 py-0.5 text-[10px] font-bold text-[#059669] dark:text-[#34D399] shrink-0">
+                                <span className="rounded-full bg-[#2563EB]/12 px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] shrink-0">
                                     {selectedSingle.badge}
                                 </span>
                             )}
@@ -334,7 +334,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                    {loading && <Loader2 size={14} className="animate-spin text-[#10B981]" />}
+                    {loading && <Loader2 size={14} className="animate-spin text-[#2563EB]" />}
 
                     {clearable && hasSelection && !disabled && (
                         <button
@@ -349,7 +349,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
 
                     <ChevronDown
                         size={15}
-                        className={`text-[var(--text-muted)] transition-transform duration-200 ${open ? "rotate-180 text-[#10B981]" : ""
+                        className={`text-[var(--text-muted)] transition-transform duration-200 ${open ? "rotate-180 text-[#2563EB]" : ""
                             }`}
                     />
                 </div>
@@ -408,7 +408,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                         }}
                                         onClick={(e) => e.stopPropagation()}
                                         placeholder={searchPlaceholder}
-                                        className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#10B981] transition-colors"
+                                        className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#2563EB] transition-colors"
                                     />
                                 </div>
                             </div>
@@ -421,7 +421,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                         >
                             {loading && filteredOptions.length === 0 ? (
                                 <div className="py-8 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                                    <Loader2 size={15} className="animate-spin text-[#10B981]" />
+                                    <Loader2 size={15} className="animate-spin text-[#2563EB]" />
                                     <span>Loading options...</span>
                                 </div>
                             ) : filteredOptions.length === 0 ? (
@@ -449,7 +449,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                                 ? "opacity-40 cursor-not-allowed"
                                                 : "cursor-pointer"
                                                 } ${selected
-                                                    ? "bg-[#10B981]/14 text-[#059669] dark:text-[#34D399] font-bold"
+                                                    ? "bg-[#2563EB]/14 text-[#1D4ED8] dark:text-[#60A5FA] font-bold"
                                                     : highlighted
                                                         ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
                                                         : "text-[var(--text-secondary)] font-medium"
@@ -485,7 +485,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                                             <motion.span
                                                                 initial={{ scale: 0.5, opacity: 0 }}
                                                                 animate={{ scale: 1, opacity: 1 }}
-                                                                className="flex h-4 w-4 items-center justify-center rounded-full bg-[#10B981] text-white"
+                                                                className="flex h-4 w-4 items-center justify-center rounded-full bg-[#2563EB] text-white"
                                                             >
                                                                 <Check size={10} strokeWidth={3} />
                                                             </motion.span>

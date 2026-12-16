@@ -3,10 +3,15 @@ import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { GridColumn, CommonDataGrid } from "@/components/CommonDataGrid";
-import { CodePill } from "@/components/CodePill";
-import { SlideOverDrawer } from "@/components/SlideOverDrawer";
+import {
+  CodePill,
+  CommonDataGrid,
+  CommonInput,
+  CommonSelect,
+  GridColumn,
+  PageHeader,
+  SlideOverDrawer,
+} from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const DispatchPage: React.FC = () => {
@@ -37,7 +42,7 @@ export const DispatchPage: React.FC = () => {
   const columns: GridColumn[] = [
     { key: "dispatchNumber", title: "Dispatch No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.dispatchNumber} /> },
     { key: "order", title: "Order & Customer", width: 230, render: (r) => <div><div className="font-bold">{r.order?.orderNumber} — {r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.order?.soleProduct?.name}</div></div> },
-    { key: "dispatchedQty", title: "Dispatched Pairs", width: 150, render: (r) => <strong className="text-emerald-600">{r.dispatchedQty} Pairs</strong> },
+    { key: "dispatchedQty", title: "Dispatched Pairs", width: 150, render: (r) => <strong className="text-blue-600">{r.dispatchedQty} Pairs</strong> },
     { key: "transport", title: "Vehicle / LR", width: 200, render: (r) => `${r.vehicleNumber || "—"} ${r.lrNumber ? `(LR: ${r.lrNumber})` : ""}` },
     { key: "dispatchDate", title: "Dispatch Date", width: 140, render: (r) => new Date(r.dispatchDate).toLocaleDateString("en-IN") },
     { key: "status", title: "Status", width: 120 },
@@ -57,6 +62,7 @@ export const DispatchPage: React.FC = () => {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (!form.order) return toast.error("Select an approved order");
             try {
               await api.post("/erp/dispatch", form);
               toast.success("Dispatch posted & stock reconciled");
@@ -68,21 +74,22 @@ export const DispatchPage: React.FC = () => {
           }}
           className="flex flex-col gap-4"
         >
-          <div>
-            <label className="block text-xs font-bold mb-1">Approved Order *</label>
-            <select required value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} className={COMMON_UI.inputBase}>
-              <option value="">Select Order</option>
-              {orders.map((o) => (
-                <option key={o._id} value={o._id}>
-                  {o.orderNumber} — {o.customerName} (Bal: {o.qty - o.dispatchedQty} | FG Stock: {o.soleProduct?.finishedStock || 0})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div><label className="block text-xs font-bold mb-1">Dispatch Quantity (Pairs) *</label><input type="number" required value={form.dispatchedQty} onChange={(e) => setForm({ ...form, dispatchedQty: Number(e.target.value) })} className={COMMON_UI.inputBase} /></div>
+          <CommonSelect
+            label="Approved Order"
+            required
+            placeholder="Select Order"
+            options={orders.map((o) => ({
+              label: `${o.orderNumber} — ${o.customerName}`,
+              value: o._id,
+              subLabel: `Bal: ${o.qty - o.dispatchedQty} | FG Stock: ${o.soleProduct?.finishedStock || 0}`,
+            }))}
+            value={form.order}
+            onChange={(val) => setForm({ ...form, order: val })}
+          />
+          <CommonInput label="Dispatch Quantity (Pairs)" type="number" required value={form.dispatchedQty} onChange={(e) => setForm({ ...form, dispatchedQty: Number(e.target.value) })} />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="block text-xs font-bold mb-1">Vehicle Number</label><input value={form.vehicleNumber} onChange={(e) => setForm({ ...form, vehicleNumber: e.target.value })} className={COMMON_UI.inputBase} /></div>
-            <div><label className="block text-xs font-bold mb-1">LR / Bilty No</label><input value={form.lrNumber} onChange={(e) => setForm({ ...form, lrNumber: e.target.value })} className={COMMON_UI.inputBase} /></div>
+            <CommonInput label="Vehicle Number" value={form.vehicleNumber} onChange={(e) => setForm({ ...form, vehicleNumber: e.target.value })} />
+            <CommonInput label="LR / Bilty No" value={form.lrNumber} onChange={(e) => setForm({ ...form, lrNumber: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>

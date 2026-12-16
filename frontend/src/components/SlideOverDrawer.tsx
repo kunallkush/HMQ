@@ -45,7 +45,7 @@ export const SlideOverDrawer: React.FC<SlideOverDrawerProps> = ({
             <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-color)]">
               <div className="flex items-center gap-3">
                 {icon && (
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/12 border border-emerald-500/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-500/12 border border-blue-500/20 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                     {icon}
                   </div>
                 )}

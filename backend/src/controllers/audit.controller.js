@@ -1,11 +1,17 @@
 import AuditLog from "../models/AuditLog.model.js";
 import { getPagination, getMeta } from "../utils/pagination.js";
 import { success } from "../utils/ApiResponse.js";
+
 export const list = async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const f = {};
-  for (const k of ["module", "action", "performedBy", "entityType"])
+  if (!req.user?.isProviderSuperAdmin) {
+    f.module = { $ne: "saas-provider" };
+    f.performedByEmail = { $ne: "provider@techezyhub.com" };
+  }
+  for (const k of ["module", "action", "performedBy", "entityType"]) {
     if (req.query[k]) f[k] = req.query[k];
+  }
   if (req.query.fromDate || req.query.toDate) {
     f.createdAt = {};
     if (req.query.fromDate) f.createdAt.$gte = new Date(req.query.fromDate);
@@ -23,6 +29,7 @@ export const list = async (req, res) => {
     getMeta(page, limit, total),
   );
 };
+
 export const entity = async (req, res) =>
   success(
     res,
@@ -35,6 +42,7 @@ export const entity = async (req, res) =>
       .limit(100)
       .lean(),
   );
+
 export const user = async (req, res) =>
   success(
     res,
