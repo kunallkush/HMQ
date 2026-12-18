@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 import {
   CodePill,
   CommonDataGrid,
@@ -14,14 +15,18 @@ import {
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
+const INITIAL_FORM: any = { name: "", capacityPerShift: 1200, soleType: "EVA Phylon", hexCode: "#111827", compatibleProduct: "", sizeLabel: "6-10" };
+
 export const PlantMastersPage: React.FC = () => {
   const toast = useToast();
+  const { hasPermission } = useAuth();
   const [tab, setTab] = useState<"machines" | "sole-products" | "colours" | "die-moulds">("machines");
   const [rows, setRows] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [form, setForm] = useState<any>({ name: "", capacityPerShift: 1200, soleType: "EVA Phylon", hexCode: "#111827", compatibleProduct: "", sizeLabel: "6-10" });
+  const [form, setForm] = useState<any>(INITIAL_FORM);
+  const resetAndClose = () => { setForm(INITIAL_FORM); setDrawerOpen(false); };
 
   const loadData = async () => {
     setLoading(true);
@@ -57,7 +62,7 @@ export const PlantMastersPage: React.FC = () => {
         eyebrow="ENGINEERING & PLANT CATALOG"
         title="Machines, Sole Products, Colours & Die/Moulds"
         description="Configure production machinery capacities, sole BOMs, colours, and product-compatible moulds."
-        actions={<button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Record</button>}
+        actions={hasPermission("masters.create") && <button type="button" onClick={() => { setForm(INITIAL_FORM); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Record</button>}
       />
 
       <div>
@@ -76,8 +81,8 @@ export const PlantMastersPage: React.FC = () => {
 
       <CommonDataGrid gridId={`hmq_master_${tab}`} columns={columns} data={rows} loading={loading} onRefresh={loadData} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={`Add ${tab.toUpperCase()}`}>
-        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post(`/erp/masters/${tab}`, form); toast.success("Master record saved"); setDrawerOpen(false); loadData(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to save"); } }} className="flex flex-col gap-4">
+      <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title={`Add ${tab.toUpperCase()}`}>
+        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post(`/erp/masters/${tab}`, form); toast.success("Master record saved"); resetAndClose(); loadData(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to save"); } }} className="flex flex-col gap-4">
           <CommonInput label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           {tab === "machines" && <CommonInput label="Capacity Per Shift (Pairs)" type="number" value={form.capacityPerShift} onChange={(e) => setForm({ ...form, capacityPerShift: Number(e.target.value) })} />}
           {tab === "sole-products" && <CommonInput label="Sole Type" value={form.soleType} onChange={(e) => setForm({ ...form, soleType: e.target.value })} />}
@@ -93,7 +98,7 @@ export const PlantMastersPage: React.FC = () => {
             />
           )}
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
-            <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
+            <button type="button" onClick={resetAndClose} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Save</button>
           </div>
         </form>

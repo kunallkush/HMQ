@@ -32,6 +32,8 @@ const UNIT_OPTIONS = [
   { label: "Packet", value: "packet" },
 ];
 
+const INITIAL_FORM = { code: "", name: "", category: "EVA compound", unit: "KG", minStock: 100, reorderLevel: 300, maxStock: 2000, currentStock: 0, avgRate: 0, rackLocation: "" };
+
 export const RawMaterialsPage: React.FC = () => {
   const toast = useToast();
   const { hasPermission } = useAuth();
@@ -40,10 +42,8 @@ export const RawMaterialsPage: React.FC = () => {
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [form, setForm] = useState({
-    code: "", name: "", category: "EVA compound", unit: "KG",
-    minStock: 100, reorderLevel: 300, maxStock: 2000, currentStock: 0, avgRate: 0, rackLocation: "",
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
+  const resetAndClose = () => { setForm(INITIAL_FORM); setDrawerOpen(false); };
 
   const fetchItems = async () => {
     setLoading(true);
@@ -117,7 +117,7 @@ export const RawMaterialsPage: React.FC = () => {
               <button type="button" onClick={handleExport} className={COMMON_UI.pillBtnGhost}><Download size={14} /> Export</button>
             )}
             {hasPermission("raw-materials.create") && (
-              <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Material</button>
+              <button type="button" onClick={() => { setForm(INITIAL_FORM); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Material</button>
             )}
           </div>
         }
@@ -125,8 +125,8 @@ export const RawMaterialsPage: React.FC = () => {
 
       <CommonDataGrid gridId="hmq_raw_materials" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchItems} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Add Raw Material">
-        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post("/inventory/raw-materials", form); toast.success("Added"); setDrawerOpen(false); fetchItems(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to add"); } }} className="flex flex-col gap-4">
+      <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title="Add Raw Material">
+        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post("/inventory/raw-materials", form); toast.success("Added"); resetAndClose(); fetchItems(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to add"); } }} className="flex flex-col gap-4">
           <CommonInput label="Material Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <CommonSelect label="Category" required clearable={false} options={CATEGORY_OPTIONS} value={form.category} onChange={(val) => setForm({ ...form, category: val })} />
@@ -138,7 +138,7 @@ export const RawMaterialsPage: React.FC = () => {
             <CommonInput containerClassName="col-span-2" label="Rack / Location" value={form.rackLocation} onChange={(e) => setForm({ ...form, rackLocation: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
-            <button type="button" onClick={() => setDrawerOpen(false)} className={COMMON_UI.pillBtnGhost}>Cancel</button>
+            <button type="button" onClick={resetAndClose} className={COMMON_UI.pillBtnGhost}>Cancel</button>
             <button type="submit" className={COMMON_UI.pillBtnPrimary}>Save Material</button>
           </div>
         </form>

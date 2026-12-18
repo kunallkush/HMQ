@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Save, Clock, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 import { CommonRadioGroup, CommonSwitch, PageHeader } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
 
@@ -20,6 +21,8 @@ const DEFAULT_SHIFTS: ShiftConfig[] = [
 
 export const FactorySettingsPage: React.FC = () => {
   const toast = useToast();
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission("settings.edit");
   const [saving, setSaving] = useState(false);
   const [rules, setRules] = useState<any>({
     allowGrnWithoutPo: true,
@@ -71,7 +74,7 @@ export const FactorySettingsPage: React.FC = () => {
         eyebrow="OWNER GOVERNANCE"
         title="Factory Policy & Owner Confirmation Rules"
         description="Configure PO requirements, stock valuation method, shift timings, and approval gates."
-        actions={
+        actions={canEdit && (
           <button
             type="button"
             disabled={saving}
@@ -81,12 +84,13 @@ export const FactorySettingsPage: React.FC = () => {
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             <span>{saving ? "Saving..." : "Save Factory Rules"}</span>
           </button>
-        }
+        )}
       />
       <form onSubmit={saveSettings} className={`${COMMON_UI.bentoCard} p-5 sm:p-6 max-w-4xl flex flex-col gap-4`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
             <CommonSwitch
+              disabled={!canEdit}
               checked={Boolean(rules.allowGrnWithoutPo)}
               onChange={(val) => setRules({ ...rules, allowGrnWithoutPo: val })}
               label="Allow Stock In (GRN) without PO"
@@ -95,6 +99,7 @@ export const FactorySettingsPage: React.FC = () => {
           </div>
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
             <CommonSwitch
+              disabled={!canEdit}
               checked={Boolean(rules.reserveStockOnOrderApproval)}
               onChange={(val) => setRules({ ...rules, reserveStockOnOrderApproval: val })}
               label="Auto-Reserve Stock on GM Approval"
@@ -103,6 +108,7 @@ export const FactorySettingsPage: React.FC = () => {
           </div>
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
             <CommonSwitch
+              disabled={!canEdit}
               checked={Boolean(rules.trackDieAsStockItem)}
               onChange={(val) => setRules({ ...rules, trackDieAsStockItem: val })}
               label="Track Die/Moulds as Stock Items"
@@ -111,6 +117,7 @@ export const FactorySettingsPage: React.FC = () => {
           </div>
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-color)]">
             <CommonSwitch
+              disabled={!canEdit}
               checked={Boolean(rules.requireAdjustmentApproval)}
               onChange={(val) => setRules({ ...rules, requireAdjustmentApproval: val })}
               label="Require Adjustment Approval"
@@ -120,6 +127,7 @@ export const FactorySettingsPage: React.FC = () => {
         </div>
 
         <CommonRadioGroup
+          disabled={!canEdit}
           label="Inventory Valuation Method"
           layout="cards"
           value={rules.valuationMethod}
@@ -151,6 +159,7 @@ export const FactorySettingsPage: React.FC = () => {
                     Start Time
                     <input
                       type="time"
+                      disabled={!canEdit}
                       value={shift.startTime}
                       onChange={(e) => updateShift(idx, "startTime", e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[#2563EB]"
@@ -160,6 +169,7 @@ export const FactorySettingsPage: React.FC = () => {
                     End Time
                     <input
                       type="time"
+                      disabled={!canEdit}
                       value={shift.endTime}
                       onChange={(e) => updateShift(idx, "endTime", e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[#2563EB]"
@@ -169,6 +179,7 @@ export const FactorySettingsPage: React.FC = () => {
                     Cutoff (min)
                     <input
                       type="number"
+                      disabled={!canEdit}
                       min={0}
                       max={180}
                       value={shift.closingCutoffMinutes ?? 30}

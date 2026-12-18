@@ -139,7 +139,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   </button>
                 </div>
 
-                {/* Auto-Dismiss Progress Bar */}
                 <motion.div
                   initial={{ scaleX: 1 }}
                   animate={{ scaleX: 0 }}

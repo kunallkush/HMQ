@@ -2,11 +2,13 @@ import React from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 import { PageHeader } from "@/components/PageHeader";
 import { COMMON_UI } from "@/theme/tokens";
 
 export const ReportsPage: React.FC = () => {
   const toast = useToast();
+  const { hasPermission } = useAuth();
 
   const downloadExcel = async (type: string, label: string) => {
     try {
@@ -48,11 +50,13 @@ export const ReportsPage: React.FC = () => {
                 <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">{rep.desc}</p>
               </div>
             </div>
-            <div>
-              <button type="button" onClick={() => downloadExcel(rep.type, rep.title)} className={COMMON_UI.pillBtnPrimary}>
-                <Download size={14} /> Download Excel (.xlsx)
-              </button>
-            </div>
+            {hasPermission("reports.export") && (
+              <div>
+                <button type="button" onClick={() => downloadExcel(rep.type, rep.title)} className={COMMON_UI.pillBtnPrimary}>
+                  <Download size={14} /> Download Excel (.xlsx)
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
