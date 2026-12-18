@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Download, Plus, Upload } from "lucide-react";
+import { Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -8,6 +8,7 @@ import {
   CommonDataGrid,
   CommonInput,
   CommonSelect,
+  ConfirmDialog,
   GridColumn,
   PageHeader,
   SlideOverDrawer,
@@ -32,7 +33,10 @@ const UNIT_OPTIONS = [
   { label: "Packet", value: "packet" },
 ];
 
-const INITIAL_FORM = { code: "", name: "", category: "EVA compound", unit: "KG", minStock: 100, reorderLevel: 300, maxStock: 2000, currentStock: 0, avgRate: 0, rackLocation: "" };
+const INITIAL_FORM = {
+  code: "", name: "", category: "EVA compound", unit: "KG",
+  minStock: 100, reorderLevel: 300, maxStock: 2000, currentStock: 0, avgRate: 0, rackLocation: "",
+};
 
 export const RawMaterialsPage: React.FC = () => {
   const toast = useToast();
@@ -41,9 +45,16 @@ export const RawMaterialsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editing, setEditing] = useState<any | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
-  const resetAndClose = () => { setForm(INITIAL_FORM); setDrawerOpen(false); };
+
+  const resetAndClose = () => {
+    setForm(INITIAL_FORM);
+    setEditing(null);
+    setDrawerOpen(false);
+  };
 
   const fetchItems = async () => {
     setLoading(true);
@@ -57,19 +68,39 @@ export const RawMaterialsPage: React.FC = () => {
 
   useEffect(() => { fetchItems(); }, [search]);
 
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append("file", file);
+  const handleEdit = (r: any) => {
+    setEditing(r);
+    setForm({
+      code: r.code || "",
+      name: r.name || "",
+      category: r.category || "EVA compound",
+      unit: r.unit || "KG",
+      minStock: Number(r.minStock || 0),
+      reorderLevel: Number(r.reorderLevel || 0),
+      maxStock: Number(r.maxStock || 0),
+      currentStock: Number(r.currentStock || 0),
+      avgRate: Number(r.avgRate || 0),
+      rackLocation: r.rackLocation || "",
+    });
+    setDrawerOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      const res = await api.post("/inventory/raw-materials/import", fd);
-      toast.success(`Imported ${res.data?.data?.inserted || 0} materials`);
+      if (editing) {
+        const { currentStock, ...payload } = form;
+        await api.put(`/inventory/raw-materials/${editing._id}`, payload);
+        toast.success("Raw material updated");
+      } else {
+        await api.post("/inventory/raw-materials", form);
+        toast.success("Raw material added");
+      }
+      resetAndClose();
       fetchItems();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "Import failed");
+      toast.error(err?.response?.data?.message || "Failed to save raw material");
     }
-    e.target.value = "";
   };
 
   const handleExport = async () => {
@@ -97,6 +128,29 @@ export const RawMaterialsPage: React.FC = () => {
     { key: "minStock", title: "Min / Reorder", width: 140, render: (r) => `${r.minStock} / ${r.reorderLevel}` },
     { key: "avgRate", title: "Avg Rate", width: 110, render: (r) => `₹${r.avgRate}` },
     { key: "rackLocation", title: "Rack", width: 110 },
+    ...(hasPermission("raw-materials.edit") || hasPermission("raw-materials.delete")
+      ? [{
+          key: "actions",
+          title: "Actions",
+          width: 110,
+          align: "right" as const,
+          pinned: "right" as const,
+          render: (r: any) => (
+            <div className="inline-flex items-center gap-1.5">
+              {hasPermission("raw-materials.edit") && (
+                <button type="button" onClick={() => handleEdit(r)} title="Edit Material" className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] dark:text-[#60A5FA] cursor-pointer">
+                  <Pencil size={14} />
+                </button>
+              )}
+              {hasPermission("raw-materials.delete") && (
+                <button type="button" onClick={() => setDeleteTarget(r)} title="Delete Material" className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer">
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          ),
+        }]
+      : []),
   ];
 
   return (
@@ -117,7 +171,9 @@ export const RawMaterialsPage: React.FC = () => {
               <button type="button" onClick={handleExport} className={COMMON_UI.pillBtnGhost}><Download size={14} /> Export</button>
             )}
             {hasPermission("raw-materials.create") && (
-              <button type="button" onClick={() => { setForm(INITIAL_FORM); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Material</button>
+              <button type="button" onClick={() => { setEditing(null); setForm(INITIAL_FORM); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}>
+                <Plus size={15} /> Add Material
+              </button>
             )}
           </div>
         }
@@ -125,24 +181,43 @@ export const RawMaterialsPage: React.FC = () => {
 
       <CommonDataGrid gridId="hmq_raw_materials" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchItems} />
 
-      <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title="Add Raw Material">
-        <form onSubmit={async (e) => { e.preventDefault(); try { await api.post("/inventory/raw-materials", form); toast.success("Added"); resetAndClose(); fetchItems(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to add"); } }} className="flex flex-col gap-4">
+      <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title={editing ? `Edit Material: ${editing.code}` : "Add Raw Material"}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <CommonInput label="Material Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <CommonSelect label="Category" required clearable={false} options={CATEGORY_OPTIONS} value={form.category} onChange={(val) => setForm({ ...form, category: val })} />
             <CommonSelect label="Unit" required clearable={false} options={UNIT_OPTIONS} value={form.unit} onChange={(val) => setForm({ ...form, unit: val })} />
             <CommonInput label="Min Stock (Critical)" type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: Number(e.target.value) })} />
             <CommonInput label="Reorder Level (Low)" type="number" value={form.reorderLevel} onChange={(e) => setForm({ ...form, reorderLevel: Number(e.target.value) })} />
-            <CommonInput label="Opening Stock" type="number" value={form.currentStock} onChange={(e) => setForm({ ...form, currentStock: Number(e.target.value) })} />
+            {!editing && (
+              <CommonInput label="Opening Stock" type="number" value={form.currentStock} onChange={(e) => setForm({ ...form, currentStock: Number(e.target.value) })} />
+            )}
             <CommonInput label="Rate (₹)" type="number" prefixText="₹" value={form.avgRate} onChange={(e) => setForm({ ...form, avgRate: Number(e.target.value) })} />
-            <CommonInput containerClassName="col-span-2" label="Rack / Location" value={form.rackLocation} onChange={(e) => setForm({ ...form, rackLocation: e.target.value })} />
+            <CommonInput containerClassName={editing ? "col-span-2" : "col-span-2"} label="Rack / Location" value={form.rackLocation} onChange={(e) => setForm({ ...form, rackLocation: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
             <button type="button" onClick={resetAndClose} className={COMMON_UI.pillBtnGhost}>Cancel</button>
-            <button type="submit" className={COMMON_UI.pillBtnPrimary}>Save Material</button>
+            <button type="submit" className={COMMON_UI.pillBtnPrimary}>{editing ? "Update Material" : "Save Material"}</button>
           </div>
         </form>
       </SlideOverDrawer>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Raw Material"
+        description={`Are you sure you want to delete "${deleteTarget?.name}"? (Materials with positive stock cannot be deleted.)`}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          try {
+            await api.delete(`/inventory/raw-materials/${deleteTarget._id}`);
+            toast.success("Raw material deleted");
+            setDeleteTarget(null);
+            fetchItems();
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Cannot delete material");
+          }
+        }}
+      />
 
       <CommonImportModal
         open={importOpen}
