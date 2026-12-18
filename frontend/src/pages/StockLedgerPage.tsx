@@ -14,6 +14,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateTimeDDMMMYYYY } from "@/utils/dateFormat";
 
 export const StockLedgerPage: React.FC = () => {
   const toast = useToast();
@@ -41,7 +42,7 @@ export const StockLedgerPage: React.FC = () => {
   useEffect(() => { loadData(); }, []);
 
   const columns: GridColumn[] = [
-    { key: "createdAt", title: "Date & Time", width: 165, pinned: true, locked: true, render: (r) => new Date(r.createdAt).toLocaleString("en-IN") },
+    { key: "createdAt", title: "Date & Time", width: 165, pinned: true, locked: true, render: (r) => <span className="whitespace-nowrap">{formatDateTimeDDMMMYYYY(r.createdAt)}</span> },
     { key: "material", title: "Raw Material", width: 210, render: (r) => <strong>{r.material?.name} ({r.material?.code})</strong> },
     { key: "txnType", title: "Txn Type", width: 120, render: (r) => <CodePill code={r.txnType} /> },
     { key: "refNumber", title: "Reference", width: 130 },

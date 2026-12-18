@@ -1,5 +1,6 @@
 import xlsx from "xlsx";
 import RawMaterial from "../models/RawMaterial.model.js";
+import ImportHistory from "../models/ImportHistory.model.js";
 import Supplier from "../models/Supplier.model.js";
 import PurchaseOrder from "../models/PurchaseOrder.model.js";
 import StockIn from "../models/StockIn.model.js";
@@ -126,22 +127,27 @@ export async function importRawMaterials(file, req) {
   const rows = xlsx.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
   let inserted = 0, skipped = 0;
   const errors = [];
+
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
+    const code = String(r.code || r.Code || "").trim();
     const name = String(r.name || r.Name || "").trim();
     const category = String(r.category || r.Category || "EVA compound").trim();
+    const unit = String(r.unit || r.Unit || "KG").trim();
+
     if (!name) {
       skipped++;
-      errors.push({ row: i + 2, reason: "Material Name is required" });
+      errors.push({ row: i + 2, code, name: "", category, unit, reason: "Material Name is required" });
       continue;
     }
+
     try {
       await createRawMaterial(
         {
-          code: String(r.code || r.Code || "").trim(),
+          code,
           name,
           category,
-          unit: String(r.unit || r.Unit || "KG").trim(),
+          unit,
           minStock: Number(r.minStock || r["Min Stock"] || 0),
           reorderLevel: Number(r.reorderLevel || r["Reorder Level"] || 0),
           maxStock: Number(r.maxStock || r["Max Stock"] || 0),
@@ -154,10 +160,94 @@ export async function importRawMaterials(file, req) {
       inserted++;
     } catch (e) {
       skipped++;
-      errors.push({ row: i + 2, reason: e.message });
+      errors.push({ row: i + 2, code, name, category, unit, reason: e.message || "Validation error" });
     }
   }
-  return { totalRows: rows.length, inserted, skipped, errors };
+
+  const history = await ImportHistory.create({
+    filename: file.originalname || "raw-materials-import.xlsx",
+    uploadedBy: req.user?._id || null,
+    totalRows: rows.length,
+    insertedCount: inserted,
+    skippedCount: skipped,
+    failedCount: errors.length,
+    errors,
+    status: errors.length === 0 ? "Completed" : inserted > 0 ? "Partial" : "Failed",
+  });
+
+  return {
+    importId: history._id,
+    filename: history.filename,
+    totalRows: rows.length,
+    inserted,
+    skipped,
+    failed: errors.length,
+    status: history.status,
+    errors,
+  };
+}
+
+export async function listRawMaterialImportHistory() {
+  return ImportHistory.find({})
+    .populate("uploadedBy", "fullName employeeCode")
+    .sort({ createdAt: -1 })
+    .limit(25)
+    .lean();
+}
+
+export async function getRawMaterialImportErrorWorkbook(importId) {
+  const history = await ImportHistory.findById(importId).lean();
+  if (!history) throw new ApiError(404, "Import history record not found");
+  const rows = (history.errors || []).map((err) => ({
+    "Row No": err.row ?? "",
+    "Material Code": err.code ?? "",
+    "Material Name": err.name ?? "",
+    Category: err.category ?? "",
+    Unit: err.unit ?? "",
+    "Error Reason": err.reason ?? "",
+  }));
+  const wb = xlsx.utils.book_new();
+  const ws = xlsx.utils.json_to_sheet(
+    rows.length ? rows : [{ "Row No": "", "Error Reason": "No errors in this import" }]
+  );
+  xlsx.utils.book_append_sheet(wb, ws, "Import Errors");
+  return {
+    filename: `HMQ_Import_Errors_${String(history.filename || "sheet").replace(/[^a-zA-Z0-9._-]/g, "_")}.xlsx`,
+    buffer: xlsx.write(wb, { type: "buffer", bookType: "xlsx" }),
+  };
+}
+
+export function getRawMaterialImportTemplateWorkbook() {
+  const sample = [
+    {
+      Code: "EVA-001",
+      Name: "EVA Granules Grade A",
+      Category: "EVA compound",
+      Unit: "KG",
+      "Min Stock": 200,
+      "Reorder Level": 500,
+      "Max Stock": 2500,
+      "Opening Stock": 600,
+      Rate: 145,
+      Rack: "R-A1",
+    },
+    {
+      Code: "PIG-001",
+      Name: "Masterbatch Black",
+      Category: "pigment/colour",
+      Unit: "KG",
+      "Min Stock": 25,
+      "Reorder Level": 60,
+      "Max Stock": 300,
+      "Opening Stock": 100,
+      Rate: 320,
+      Rack: "R-C2",
+    },
+  ];
+  const wb = xlsx.utils.book_new();
+  const ws = xlsx.utils.json_to_sheet(sample);
+  xlsx.utils.book_append_sheet(wb, ws, "Raw Materials");
+  return xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
 }
 
 export async function listSuppliers(q = {}) {

@@ -5,7 +5,7 @@ import {
   Columns3, GripVertical, Pin, PinOff, RefreshCw, RotateCcw, Search,
 } from "lucide-react";
 import { COMMON_UI } from "@/theme/tokens";
-
+import { useDebounce } from "@/hooks/useDebounce";
 export type PinSide = "left" | "right";
 
 export interface GridColumn<T = any> {
@@ -128,7 +128,7 @@ export function CommonDataGrid<T extends Record<string, any>>({
             density: parsed.density === "compact" ? "compact" : "comfortable",
           };
         }
-      } catch {}
+      } catch { }
       return {
         order: defaultOrder,
         hiddenKeys: defaultHidden,
@@ -163,6 +163,20 @@ export function CommonDataGrid<T extends Record<string, any>>({
   const [limitOpen, setLimitOpen] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [localSearch, setLocalSearch] = useState(searchValue);
+  const debouncedSearch = useDebounce(localSearch, 400);
+  const onSearchChangeRef = useRef(onSearchChange);
+  onSearchChangeRef.current = onSearchChange;
+
+  useEffect(() => {
+    setLocalSearch(searchValue);
+  }, [searchValue]);
+
+  useEffect(() => {
+    if (!onSearchChangeRef.current) return;
+    if (debouncedSearch === searchValue) return;
+    onSearchChangeRef.current(debouncedSearch);
+  }, [debouncedSearch, searchValue]);
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const limitDropdownRef = useRef<HTMLDivElement>(null);
@@ -382,11 +396,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
       return (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-0 right-0 bottom-0 w-[1.5px] bg-[#2563EB]/35 ${
-            canScrollLeft
+          className={`pointer-events-none absolute top-0 right-0 bottom-0 w-[1.5px] bg-[#2563EB]/35 ${canScrollLeft
               ? "after:content-[''] after:absolute after:top-0 after:bottom-0 after:left-full after:w-4 after:bg-gradient-to-r after:from-slate-900/18 dark:after:from-black/55 after:to-transparent"
               : ""
-          }`}
+            }`}
         />
       );
     }
@@ -394,11 +407,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
       return (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-0 left-0 bottom-0 w-[1.5px] bg-[#2563EB]/35 ${
-            canScrollRight
+          className={`pointer-events-none absolute top-0 left-0 bottom-0 w-[1.5px] bg-[#2563EB]/35 ${canScrollRight
               ? "before:content-[''] before:absolute before:top-0 before:bottom-0 before:right-full before:w-4 before:bg-gradient-to-l before:from-slate-900/18 dark:before:from-black/55 before:to-transparent"
               : ""
-          }`}
+            }`}
         />
       );
     }
@@ -414,8 +426,8 @@ export function CommonDataGrid<T extends Record<string, any>>({
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="text"
-                value={searchValue}
-                onChange={(e) => onSearchChange(e.target.value)}
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
                 placeholder={searchPlaceholder}
                 className="w-full rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)]/80 focus:bg-[var(--bg-card)] pl-9 pr-4 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 transition-all"
               />
@@ -500,11 +512,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
                                 type="button"
                                 title={pinSide === "left" ? "Unpin Left" : "Pin to Left"}
                                 onClick={() => setColumnPin(col.key, pinSide === "left" ? null : "left")}
-                                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                  pinSide === "left"
+                                className={`p-1 rounded-lg transition-colors cursor-pointer ${pinSide === "left"
                                     ? "bg-[#2563EB] text-white"
                                     : "hover:bg-[var(--bg-card)] text-[var(--text-muted)]"
-                                }`}
+                                  }`}
                               >
                                 <Pin size={12} className="-rotate-45" />
                               </button>
@@ -512,11 +523,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
                                 type="button"
                                 title={pinSide === "right" ? "Unpin Right" : "Pin to Right"}
                                 onClick={() => setColumnPin(col.key, pinSide === "right" ? null : "right")}
-                                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                  pinSide === "right"
+                                className={`p-1 rounded-lg transition-colors cursor-pointer ${pinSide === "right"
                                     ? "bg-[#2563EB] text-white"
                                     : "hover:bg-[var(--bg-card)] text-[var(--text-muted)]"
-                                }`}
+                                  }`}
                               >
                                 <Pin size={12} className="rotate-45" />
                               </button>
@@ -584,20 +594,17 @@ export function CommonDataGrid<T extends Record<string, any>>({
                       left: isPinnedLeft ? leftOffsets[col.key] : undefined,
                       right: isPinnedRight ? rightOffsets[col.key] : undefined,
                     }}
-                    className={`group relative px-3.5 py-3.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E3A8A] dark:text-[#BFDBFE] bg-[var(--grid-header)] border-b-2 border-b-[#2563EB]/25 select-none cursor-grab whitespace-nowrap transition-colors ${
-                      isPinned ? "sticky z-30" : ""
-                    } ${draggedKey === col.key ? "crm-th-dragging" : ""} ${
-                      overKey === col.key ? "crm-th-over" : ""
-                    }`}
+                    className={`group relative px-3.5 py-3.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E3A8A] dark:text-[#BFDBFE] bg-[var(--grid-header)] border-b-2 border-b-[#2563EB]/25 select-none cursor-grab whitespace-nowrap transition-colors ${isPinned ? "sticky z-30" : ""
+                      } ${draggedKey === col.key ? "crm-th-dragging" : ""} ${overKey === col.key ? "crm-th-over" : ""
+                      }`}
                   >
                     <div
-                      className={`inline-flex items-center gap-1.5 ${
-                        col.align === "center"
+                      className={`inline-flex items-center gap-1.5 ${col.align === "center"
                           ? "justify-center w-full"
                           : col.align === "right"
                             ? "justify-end w-full"
                             : ""
-                      }`}
+                        }`}
                     >
                       <GripVertical
                         size={12}
@@ -614,11 +621,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
                             setColumnPin(col.key, pinSide === "left" ? null : "left");
                           }}
                           title={pinSide === "left" ? "Unpin Left" : "Pin Column Left"}
-                          className={`p-1 rounded transition-all cursor-pointer ${
-                            pinSide === "left"
+                          className={`p-1 rounded transition-all cursor-pointer ${pinSide === "left"
                               ? "bg-[#2563EB] text-white opacity-100"
                               : "opacity-0 group-hover:opacity-100 hover:bg-[#2563EB]/15 text-[var(--text-muted)] hover:text-[#2563EB]"
-                          }`}
+                            }`}
                         >
                           <Pin size={12} className="-rotate-45" />
                         </button>
@@ -629,11 +635,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
                             setColumnPin(col.key, pinSide === "right" ? null : "right");
                           }}
                           title={pinSide === "right" ? "Unpin Right" : "Pin Column Right"}
-                          className={`p-1 rounded transition-all cursor-pointer ${
-                            pinSide === "right"
+                          className={`p-1 rounded transition-all cursor-pointer ${pinSide === "right"
                               ? "bg-[#2563EB] text-white opacity-100"
                               : "opacity-0 group-hover:opacity-100 hover:bg-[#2563EB]/15 text-[var(--text-muted)] hover:text-[#2563EB]"
-                          }`}
+                            }`}
                         >
                           <Pin size={12} className="rotate-45" />
                         </button>
@@ -735,17 +740,15 @@ export function CommonDataGrid<T extends Record<string, any>>({
                             left: isPinnedLeft ? leftOffsets[col.key] : undefined,
                             right: isPinnedRight ? rightOffsets[col.key] : undefined,
                           }}
-                          className={`relative px-3.5 ${rowPadClass} border-b border-[var(--border-color)] text-[var(--text-primary)] ${
-                            isPinnedLeft || isPinnedRight
+                          className={`relative px-3.5 ${rowPadClass} border-b border-[var(--border-color)] text-[var(--text-primary)] ${isPinnedLeft || isPinnedRight
                               ? `sticky z-10 ${rowBgClass} group-hover:bg-[var(--grid-hover)]`
                               : ""
-                          } ${
-                            col.align === "center"
+                            } ${col.align === "center"
                               ? "text-center"
                               : col.align === "right"
                                 ? "text-right"
                                 : ""
-                          }`}
+                            }`}
                         >
                           {colIdx === 0 && !enableSelection && (
                             <span className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#2563EB] opacity-0 group-hover:opacity-100 transition-opacity duration-150" />
@@ -793,11 +796,10 @@ export function CommonDataGrid<T extends Record<string, any>>({
                           handleLimitChange(size);
                           setLimitOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                          size === activeLimit
+                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${size === activeLimit
                             ? "bg-[#2563EB]/15 text-[#1D4ED8] font-bold"
                             : "hover:bg-[var(--bg-subtle)]"
-                        }`}
+                          }`}
                       >
                         <span>{size} / page</span>
                         {size === activeLimit && <Check size={13} className="text-[#2563EB]" />}
@@ -833,9 +835,8 @@ export function CommonDataGrid<T extends Record<string, any>>({
                       key={item}
                       type="button"
                       onClick={() => handlePageChange(item)}
-                      className={`relative h-7 min-w-[28px] px-2.5 rounded-full text-xs font-bold cursor-pointer ${
-                        activePage === item ? "text-white bg-[#2563EB]" : "text-[var(--text-secondary)]"
-                      }`}
+                      className={`relative h-7 min-w-[28px] px-2.5 rounded-full text-xs font-bold cursor-pointer ${activePage === item ? "text-white bg-[#2563EB]" : "text-[var(--text-secondary)]"
+                        }`}
                     >
                       {item}
                     </button>

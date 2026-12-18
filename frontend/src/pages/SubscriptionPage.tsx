@@ -21,6 +21,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 export const SubscriptionPage: React.FC = () => {
   const toast = useToast();
@@ -129,7 +130,7 @@ export const SubscriptionPage: React.FC = () => {
     { key: "amount", title: "Amount", width: 130, render: (r) => <span className="font-mono font-bold">₹{Number(r.amount || 0).toLocaleString("en-IN")}</span> },
     { key: "utrNumber", title: "UTR / Ref", width: 150, render: (r) => <span className="font-mono text-xs">{r.utrNumber || "—"}</span> },
     { key: "status", title: "Status", width: 120, render: (r) => <StatusBadge label={r.status} tone={r.status === "PAID" ? "emerald" : "amber"} /> },
-    { key: "paidAt", title: "Paid Date", width: 140, render: (r) => new Date(r.paidAt).toLocaleDateString("en-IN") },
+    { key: "paidAt", title: "Paid Date", width: 140, render: (r) => formatDateDDMMMYYYY(r.paidAt) },
   ];
 
   const selectedAmount = selectedPlan
@@ -212,7 +213,7 @@ export const SubscriptionPage: React.FC = () => {
               </div>
               <div className="text-xs text-[var(--text-secondary)] mt-1">
                 Active Tier: <strong>{sub.planName}</strong> ({sub.billingCycle}) • Valid until{" "}
-                <strong>{new Date(sub.currentPeriodEnd).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</strong>
+                <strong>{formatDateDDMMMYYYY(sub.currentPeriodEnd)}</strong>
               </div>
             </div>
           </div>

@@ -26,6 +26,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 const ACTION_STYLES: Record<string, string> = {
   CREATE: "bg-blue-500/12 text-[#1D4ED8] dark:text-[#60A5FA] border-blue-500/25",
@@ -51,7 +52,7 @@ const formatDateTime = (iso?: string) => {
   if (!iso) return { date: "—", time: "" };
   const d = new Date(iso);
   return {
-    date: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+    date: formatDateDDMMMYYYY(d),
     time: d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
   };
 };

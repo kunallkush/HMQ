@@ -10,6 +10,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useAlerts } from "@/context/AlertContext";
+import { formatDateTimeDDMMMYYYY } from "@/utils/dateFormat";
 
 interface NavItem {
   label: string;
@@ -350,7 +351,7 @@ export const MainShell: React.FC = () => {
                           {al.type.replace(/_/g, " ")}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)]">
-                          {new Date(al.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                          {formatDateTimeDDMMMYYYY(al.createdAt)}
                         </span>
                       </div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">{al.title}</div>

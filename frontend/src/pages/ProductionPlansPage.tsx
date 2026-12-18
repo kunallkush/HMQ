@@ -15,6 +15,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 export const ProductionPlansPage: React.FC = () => {
   const toast = useToast();
@@ -51,7 +52,7 @@ export const ProductionPlansPage: React.FC = () => {
     { key: "planNumber", title: "Plan No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.planNumber} /> },
     { key: "order", title: "Approved Order", width: 210, render: (r) => <div><div className="font-bold">{r.order?.orderNumber} — {r.order?.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.order?.soleProduct?.name}</div></div> },
     { key: "machine", title: "Machine & Die", width: 210, render: (r) => `${r.machine?.name} • ${r.dieMould?.code}` },
-    { key: "planDate", title: "Date & Shift", width: 160, render: (r) => `${new Date(r.planDate).toLocaleDateString("en-IN")} (${r.shift})` },
+    { key: "planDate", title: "Date & Shift", width: 160, render: (r) => `${formatDateDDMMMYYYY(r.planDate)} (${r.shift})` },
     { key: "plannedQty", title: "Planned Pairs", width: 130, render: (r) => <strong>{r.plannedQty} Pairs</strong> },
     {
       key: "capacityWarning", title: "Capacity Check", width: 220,

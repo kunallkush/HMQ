@@ -15,6 +15,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 export const CustomerOrdersPage: React.FC = () => {
   const toast = useToast();
@@ -61,7 +62,7 @@ export const CustomerOrdersPage: React.FC = () => {
 
   const columns: GridColumn[] = [
     { key: "orderNumber", title: "Order No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.orderNumber} /> },
-    { key: "customerName", title: "Customer", width: 220, render: (r) => <div><div className="font-bold">{r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">Due: {new Date(r.deliveryDate).toLocaleDateString("en-IN")} • {r.priority}</div></div> },
+    { key: "customerName", title: "Customer", width: 220, render: (r) => <div><div className="font-bold">{r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">Due: {formatDateDDMMMYYYY(r.deliveryDate)} • {r.priority}</div></div> },
     { key: "soleProduct", title: "Sole & Colour", width: 200, render: (r) => `${r.soleProduct?.name} (${r.colour?.name})` },
     { key: "qty", title: "Ordered / Prod / Disp", width: 185, render: (r) => <strong>{r.qty} / {r.producedQty} / {r.dispatchedQty}</strong> },
     {

@@ -13,6 +13,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { CommonImportModal } from "@/components/CommonImportModal";
 
 const CATEGORY_OPTIONS = [
   { label: "EVA compound", value: "EVA compound" },
@@ -38,6 +39,7 @@ export const RawMaterialsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [form, setForm] = useState({
     code: "", name: "", category: "EVA compound", unit: "KG",
     minStock: 100, reorderLevel: 300, maxStock: 2000, currentStock: 0, avgRate: 0, rackLocation: "",
@@ -106,11 +108,10 @@ export const RawMaterialsPage: React.FC = () => {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {hasPermission("raw-materials.import") && (
-              <label className={COMMON_UI.pillBtnGhost}>
+              <button type="button" onClick={() => setImportOpen(true)} className={COMMON_UI.pillBtnGhost}>
                 <Upload size={14} className="text-[#2563EB]" />
                 <span>Import Excel/CSV</span>
-                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImport} className="hidden" />
-              </label>
+              </button>
             )}
             {hasPermission("raw-materials.export") && (
               <button type="button" onClick={handleExport} className={COMMON_UI.pillBtnGhost}><Download size={14} /> Export</button>
@@ -142,6 +143,17 @@ export const RawMaterialsPage: React.FC = () => {
           </div>
         </form>
       </SlideOverDrawer>
+
+      <CommonImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Import Raw Materials (Excel / CSV)"
+        importUrl="/inventory/raw-materials/import"
+        templateUrl="/inventory/raw-materials/import/template"
+        historyUrl="/inventory/raw-materials/import/history"
+        errorDownloadUrlBuilder={(id) => `/inventory/raw-materials/import/${id}/errors`}
+        onSuccess={() => fetchItems()}
+      />
     </div>
   );
 };

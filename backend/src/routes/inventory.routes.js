@@ -24,6 +24,22 @@ r.delete("/raw-materials/:id", checkPermission("raw-materials.delete"), asyncHan
   await inv.deleteRawMaterial(req.params.id, req);
   return success(res, "Raw material deleted");
 }));
+r.get("/raw-materials/import/template", checkPermission("raw-materials.import"), asyncHandler(async (req, res) => {
+  const buf = inv.getRawMaterialImportTemplateWorkbook();
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", 'attachment; filename="HMQ_Raw_Materials_Template.xlsx"');
+  res.send(buf);
+}));
+r.get("/raw-materials/import/history", checkPermission("raw-materials.import"), asyncHandler(async (req, res) => {
+  const list = await inv.listRawMaterialImportHistory();
+  return success(res, "Import history fetched", list);
+}));
+r.get("/raw-materials/import/:id/errors", checkPermission("raw-materials.import"), asyncHandler(async (req, res) => {
+  const out = await inv.getRawMaterialImportErrorWorkbook(req.params.id);
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="${out.filename}"`);
+  res.send(out.buffer);
+}));
 r.post("/raw-materials/import", checkPermission("raw-materials.import"), upload.single("file"), asyncHandler(async (req, res) => {
   const summary = await inv.importRawMaterials(req.file, req);
   return success(res, "Raw materials imported", summary);

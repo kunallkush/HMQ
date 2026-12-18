@@ -13,6 +13,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 export const DispatchPage: React.FC = () => {
   const toast = useToast();
@@ -44,7 +45,7 @@ export const DispatchPage: React.FC = () => {
     { key: "order", title: "Order & Customer", width: 230, render: (r) => <div><div className="font-bold">{r.order?.orderNumber} — {r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.order?.soleProduct?.name}</div></div> },
     { key: "dispatchedQty", title: "Dispatched Pairs", width: 150, render: (r) => <strong className="text-blue-600">{r.dispatchedQty} Pairs</strong> },
     { key: "transport", title: "Vehicle / LR", width: 200, render: (r) => `${r.vehicleNumber || "—"} ${r.lrNumber ? `(LR: ${r.lrNumber})` : ""}` },
-    { key: "dispatchDate", title: "Dispatch Date", width: 140, render: (r) => new Date(r.dispatchDate).toLocaleDateString("en-IN") },
+    { key: "dispatchDate", title: "Dispatch Date", width: 140, render: (r) => formatDateDDMMMYYYY(r.dispatchDate) },
     { key: "status", title: "Status", width: 120 },
   ];
 

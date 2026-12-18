@@ -34,6 +34,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { formatDateDDMMMYYYY } from "@/utils/dateFormat";
 
 const ALL_ERP_MODULES = [
   { key: "dashboard", label: "Dashboard & KPIs", core: true },
@@ -441,7 +442,7 @@ export const ProviderConsolePage: React.FC = () => {
     },
     {
       key: "currentPeriodEnd", title: "Valid Until", width: 140,
-      render: (r) => <span className="font-mono text-xs">{new Date(r.currentPeriodEnd).toLocaleDateString("en-IN")}</span>,
+      render: (r) => <span className="font-mono text-xs">{formatDateDDMMMYYYY(r.currentPeriodEnd)}</span>,
     },
     {
       key: "actions", title: "Provider Controls", width: 260, align: "right",
