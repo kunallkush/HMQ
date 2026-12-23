@@ -13,6 +13,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { RowActionButtons } from "@/components/RowActionButtons";
 
 const INITIAL_FORM = { name: "", contactPerson: "", phone: "", email: "", gstNumber: "", city: "", state: "" };
 
@@ -91,18 +92,14 @@ export const SuppliersPage: React.FC = () => {
           align: "right" as const,
           pinned: "right" as const,
           render: (r: any) => (
-            <div className="inline-flex items-center gap-1.5">
-              {hasPermission("suppliers.edit") && (
-                <button type="button" onClick={() => handleEdit(r)} title="Edit Supplier" className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] dark:text-[#60A5FA] cursor-pointer">
-                  <Pencil size={14} />
-                </button>
-              )}
-              {hasPermission("suppliers.delete") && (
-                <button type="button" onClick={() => setDeleteTarget(r)} title="Delete Supplier" className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer">
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </div>
+            <RowActionButtons
+              canEdit={hasPermission("suppliers.edit")}
+              canDelete={hasPermission("suppliers.delete")}
+              onEdit={() => handleEdit(r)}
+              onDelete={() => setDeleteTarget(r)}
+              editTitle="Edit Supplier"
+              deleteTitle="Delete Supplier"
+            />
           ),
         }]
       : []),

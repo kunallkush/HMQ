@@ -14,6 +14,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { RowActionButtons } from "@/components/RowActionButtons";
 import { CommonImportModal } from "@/components/CommonImportModal";
 
 const CATEGORY_OPTIONS = [
@@ -136,18 +137,14 @@ export const RawMaterialsPage: React.FC = () => {
           align: "right" as const,
           pinned: "right" as const,
           render: (r: any) => (
-            <div className="inline-flex items-center gap-1.5">
-              {hasPermission("raw-materials.edit") && (
-                <button type="button" onClick={() => handleEdit(r)} title="Edit Material" className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] dark:text-[#60A5FA] cursor-pointer">
-                  <Pencil size={14} />
-                </button>
-              )}
-              {hasPermission("raw-materials.delete") && (
-                <button type="button" onClick={() => setDeleteTarget(r)} title="Delete Material" className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer">
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </div>
+            <RowActionButtons
+              canEdit={hasPermission("raw-materials.edit")}
+              canDelete={hasPermission("raw-materials.delete")}
+              onEdit={() => handleEdit(r)}
+              onDelete={() => setDeleteTarget(r)}
+              editTitle="Edit Material"
+              deleteTitle="Delete Material"
+            />
           ),
         }]
       : []),

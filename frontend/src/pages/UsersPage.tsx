@@ -12,6 +12,7 @@ import {
   ConfirmDialog,
   GridColumn,
   PageHeader,
+  RowActionButtons,
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
@@ -112,17 +113,21 @@ export const UsersPage: React.FC = () => {
         );
       },
     },
-    {
-      key: "actions", title: "Actions", width: 110, align: "right",
-      render: (r) => (
-        <div className="inline-flex items-center gap-1.5">
-          {hasPermission("users.edit") && (
-            <button type="button" onClick={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] cursor-pointer"><Pencil size={14} /></button>
-          )}
-          {hasPermission("users.delete") && <button type="button" onClick={() => setDeleteTarget(r)} className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer"><Trash2 size={14} /></button>}
-        </div>
-      ),
-    },
+    ...(hasPermission("users.edit") || hasPermission("users.delete")
+      ? [{
+          key: "actions", title: "Actions", width: 110, align: "right" as const, pinned: "right" as const,
+          render: (r: any) => (
+            <RowActionButtons
+              canEdit={hasPermission("users.edit")}
+              canDelete={hasPermission("users.delete")}
+              onEdit={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }}
+              onDelete={() => setDeleteTarget(r)}
+              editTitle="Edit Employee"
+              deleteTitle="Delete Employee"
+            />
+          ),
+        }]
+      : []),
   ];
 
   return (

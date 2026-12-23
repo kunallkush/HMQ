@@ -10,6 +10,7 @@ import {
   ConfirmDialog,
   GridColumn,
   PageHeader,
+  RowActionButtons,
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
@@ -87,19 +88,21 @@ export const RolesPage: React.FC = () => {
         ? <span className="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 text-xs font-bold">Full Unrestricted Access (*)</span>
         : <span className="text-xs font-semibold text-[var(--text-secondary)]">{(row.permissions || []).length} granular actions active</span>
     },
-    {
-      key: "actions", title: "Actions", width: 120, align: "right",
-      render: (row) => (
-        <div className="inline-flex items-center gap-1.5">
-          {hasPermission("roles.edit") && (
-            <button type="button" onClick={() => { setEditingRole(row); setRoleName(row.name); setSelectedPermIds((row.permissions || []).map((p: any) => p._id || p)); setDrawerOpen(true); }} className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] cursor-pointer"><Pencil size={14} /></button>
-          )}
-          {hasPermission("roles.delete") && row.name.toLowerCase() !== "admin/owner" && (
-            <button type="button" onClick={() => setDeleteTarget(row)} className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer"><Trash2 size={14} /></button>
-          )}
-        </div>
-      ),
-    },
+    ...(hasPermission("roles.edit") || hasPermission("roles.delete")
+      ? [{
+          key: "actions", title: "Actions", width: 120, align: "right" as const, pinned: "right" as const,
+          render: (row: any) => (
+            <RowActionButtons
+              canEdit={hasPermission("roles.edit")}
+              canDelete={hasPermission("roles.delete") && row.name.toLowerCase() !== "admin/owner"}
+              onEdit={() => { setEditingRole(row); setRoleName(row.name); setSelectedPermIds((row.permissions || []).map((p: any) => p._id || p)); setDrawerOpen(true); }}
+              onDelete={() => setDeleteTarget(row)}
+              editTitle="Edit Role"
+              deleteTitle="Delete Role"
+            />
+          ),
+        }]
+      : []),
   ];
 
   return (

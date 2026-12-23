@@ -17,3 +17,4 @@ export { ConfirmDialog } from "../ConfirmDialog";
 export { PageHeader } from "../PageHeader";
 export { CodePill } from "../CodePill";
 export { StatusPill } from "../StatusPill";
+export { RowActionButtons } from "../RowActionButtons";

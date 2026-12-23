@@ -15,6 +15,7 @@ import {
   SlideOverDrawer,
 } from "@/components/ui";
 import { COMMON_UI } from "@/theme/tokens";
+import { RowActionButtons } from "@/components/RowActionButtons";
 
 const INITIAL_FORM: any = { name: "", capacityPerShift: 1200, soleType: "EVA Phylon", hexCode: "#111827", compatibleProduct: "", sizeLabel: "6-10" };
 
@@ -100,18 +101,14 @@ export const PlantMastersPage: React.FC = () => {
           align: "right" as const,
           pinned: "right" as const,
           render: (r: any) => (
-            <div className="inline-flex items-center gap-1.5">
-              {hasPermission("masters.edit") && (
-                <button type="button" onClick={() => handleEdit(r)} title="Edit Record" className="p-1.5 rounded-full hover:bg-[var(--bg-subtle)] text-[#1D4ED8] dark:text-[#60A5FA] cursor-pointer">
-                  <Pencil size={14} />
-                </button>
-              )}
-              {hasPermission("masters.delete") && (
-                <button type="button" onClick={() => setDeleteTarget(r)} title="Delete Record" className="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500 cursor-pointer">
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </div>
+            <RowActionButtons
+              canEdit={hasPermission("masters.edit")}
+              canDelete={hasPermission("masters.delete")}
+              onEdit={() => handleEdit(r)}
+              onDelete={() => setDeleteTarget(r)}
+              editTitle="Edit Record"
+              deleteTitle="Delete Record"
+            />
           ),
         }]
       : []),
