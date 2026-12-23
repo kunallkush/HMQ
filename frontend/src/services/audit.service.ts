@@ -9,6 +9,8 @@ export interface AuditLogQuery {
     entityType?: string;
     fromDate?: string;
     toDate?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
 }
 
 export const auditService = {

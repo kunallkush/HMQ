@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+  ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
   Columns3, GripVertical, Pin, PinOff, RefreshCw, RotateCcw, Search,
 } from "lucide-react";
 import { COMMON_UI } from "@/theme/tokens";
@@ -18,6 +18,7 @@ export interface GridColumn<T = any> {
   pinned?: boolean | PinSide;
   locked?: boolean;
   defaultVisible?: boolean;
+  sortable?: boolean;
 }
 
 export interface GridPaginationMeta {
@@ -55,6 +56,11 @@ interface CommonDataGridProps<T extends Record<string, any>> {
     pageSizeOptions?: number[];
     showQuickJump?: boolean;
   };
+  sort?: {
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+    onSortChange: (colKey: string) => void;
+  };
   hidePagination?: boolean;
   tableHeight?: string;
 }
@@ -72,6 +78,7 @@ export function CommonDataGrid<T extends Record<string, any>>({
   toolbarExtras,
   enableSelection = false,
   pagination,
+  sort,
   hidePagination = false,
   tableHeight = "calc(100vh - 335px)",
 }: CommonDataGridProps<T>) {
@@ -618,7 +625,30 @@ export function CommonDataGrid<T extends Record<string, any>>({
                         size={12}
                         className="text-[#2563EB]/60 group-hover:text-[#2563EB] shrink-0 transition-colors"
                       />
-                      <span>{col.title}</span>
+                      {sort && col.sortable ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sort.onSortChange(col.key);
+                          }}
+                          title={`Sort by ${col.title}`}
+                          className="inline-flex items-center gap-1 hover:text-[#2563EB] cursor-pointer"
+                        >
+                          <span>{col.title}</span>
+                          {sort.sortBy === col.key ? (
+                            sort.sortOrder === "asc" ? (
+                              <ArrowUp size={12} className="text-[#2563EB]" />
+                            ) : (
+                              <ArrowDown size={12} className="text-[#2563EB]" />
+                            )
+                          ) : (
+                            <ArrowUpDown size={11} className="opacity-40 group-hover:opacity-90" />
+                          )}
+                        </button>
+                      ) : (
+                        <span>{col.title}</span>
+                      )}
 
                       {/* Left / Right Pin Icons */}
                       <span className="inline-flex items-center gap-0.5 ml-1">

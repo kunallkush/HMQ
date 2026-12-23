@@ -1,7 +1,7 @@
 import User from "../models/User.model.js";
 import Role from "../models/Role.model.js";
 import { hashPassword } from "../utils/password.js";
-import { getPagination, getMeta } from "../utils/pagination.js";
+import { getPagination, getMeta, getSort } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { writeAudit } from "../utils/auditLogger.js";
 import ApiError from "../utils/ApiError.js";
@@ -25,9 +25,14 @@ export async function listUsers(q = {}) {
   if (q.role) {
     f.role = providerRoleIds.length > 0 ? { $eq: q.role, $nin: providerRoleIds } : q.role;
   }
+  if (q.department) f.department = q.department;
+  if (q.shift) f.shift = q.shift;
+  if (q.isActive !== undefined && q.isActive !== "") {
+    f.isActive = q.isActive === "true" || q.isActive === true;
+  }
 
   const [data, total] = await Promise.all([
-    User.find(f).populate("role", "name permissions").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    User.find(f).populate("role", "name permissions").sort(getSort(q, ["employeeCode", "fullName", "email", "department", "shift", "isActive", "createdAt"])).skip(skip).limit(limit).lean(),
     User.countDocuments(f),
   ]);
   return { data, meta: getMeta(page, limit, total) };

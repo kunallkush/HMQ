@@ -5,7 +5,7 @@ import { MODULES } from "../constants/permissions.js";
 import { checkPermission } from "../middlewares/rbac.middleware.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { success } from "../utils/ApiResponse.js";
-import { getPagination, getMeta } from "../utils/pagination.js";
+import { getPagination, getMeta, getSort } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { writeAudit } from "../utils/auditLogger.js";
 import ApiError from "../utils/ApiError.js";
@@ -47,7 +47,7 @@ r.get("/", checkPermission("roles.view"), asyncHandler(async (req, res) => {
     f.$and = [{ name: new RegExp(escapeRegex(req.query.search), "i") }];
   }
   const [data, total] = await Promise.all([
-    Role.find(f).populate("permissions", "name").sort({ createdAt: 1 }).skip(skip).limit(limit).lean(),
+    Role.find(f).populate("permissions", "name").sort(getSort(req.query, ["name", "createdAt"], { createdAt: 1 })).skip(skip).limit(limit).lean(),
     Role.countDocuments(f),
   ]);
   return success(res, "Roles fetched", data, 200, getMeta(page, limit, total));

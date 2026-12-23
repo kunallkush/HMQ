@@ -22,6 +22,12 @@ export const StockOutPage: React.FC = () => {
   const [materials, setMaterials] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({ jobCard: "", material: "", issuedQty: 50, batchNo: "", remarks: "" });
 
@@ -29,11 +35,12 @@ export const StockOutPage: React.FC = () => {
     setLoading(true);
     try {
       const [iRes, jcRes, mRes] = await Promise.all([
-        api.get("/inventory/stock-out", { params: { limit: 100, search: search || undefined } }),
+        api.get("/inventory/stock-out", { params: { page, limit, search: search || undefined, sortBy, sortOrder } }),
         api.get("/erp/job-cards", { params: { limit: 100 } }),
         api.get("/inventory/raw-materials", { params: { limit: 100 } }),
       ]);
       setIssues(iRes.data?.data || []);
+      if (iRes.data?.meta) setMeta(iRes.data.meta);
       setJobCards(jcRes.data?.data || []);
       setMaterials(mRes.data?.data || []);
     } finally {
@@ -41,7 +48,7 @@ export const StockOutPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); }, [page, limit, search, sortBy, sortOrder]);
 
   const handleReturn = async (issueId: string, materialId: string) => {
     const qtyStr = window.prompt("Enter unused material return quantity:");
@@ -56,7 +63,7 @@ export const StockOutPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "issueNumber", title: "Issue No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.issueNumber} /> },
+    { key: "issueNumber", sortable: true, title: "Issue No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.issueNumber} /> },
     { key: "jobCard", title: "Job Card & Machine", width: 210, render: (r) => <div><div className="font-bold">{r.jobCard?.jobCardNumber}</div><div className="text-[11px] text-[var(--text-muted)]">{r.machine?.name}</div></div> },
     {
       key: "items", title: "Issued / Returned / Net Consumed", width: 320,
@@ -82,7 +89,7 @@ export const StockOutPage: React.FC = () => {
         description="Issue raw materials against active Job Cards (negative stock blocked) and track unused floor returns separately."
         actions={hasPermission("stock-out.post") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Issue Material</button>}
       />
-      <CommonDataGrid gridId="hmq_stock_out" columns={columns} data={issues} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_stock_out" columns={columns} data={issues} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }} onRefresh={loadData} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Issue Raw Material to Job Card">
         <form

@@ -25,6 +25,14 @@ export const CustomerOrdersPage: React.FC = () => {
   const [colours, setColours] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({
     customerName: "", customerContact: "", soleProduct: "", colour: "", size: "6-10",
@@ -35,11 +43,12 @@ export const CustomerOrdersPage: React.FC = () => {
     setLoading(true);
     try {
       const [oRes, pRes, cRes] = await Promise.all([
-        api.get("/erp/customer-orders", { params: { limit: 100, search: search || undefined } }),
+        api.get("/erp/customer-orders", { params: { page, limit, search: search || undefined, status: statusFilter || undefined, priority: priorityFilter || undefined, sortBy, sortOrder } }),
         api.get("/erp/masters/sole-products", { params: { limit: 100 } }),
         api.get("/erp/masters/colours", { params: { limit: 100 } }),
       ]);
       setOrders(oRes.data?.data || []);
+      if (oRes.data?.meta) setMeta(oRes.data.meta);
       setProducts(pRes.data?.data || []);
       setColours(cRes.data?.data || []);
     } finally {
@@ -47,7 +56,7 @@ export const CustomerOrdersPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); }, [page, limit, search, statusFilter, priorityFilter, sortBy, sortOrder]);
 
   const handleReview = async (id: string, decision: string) => {
     const gmRemarks = decision === "Approved" ? "Approved for production" : window.prompt(`Enter GM remarks for ${decision}:`) || "";
@@ -61,17 +70,17 @@ export const CustomerOrdersPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "orderNumber", title: "Order No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.orderNumber} /> },
-    { key: "customerName", title: "Customer", width: 220, render: (r) => <div><div className="font-bold">{r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">Due: {formatDateDDMMMYYYY(r.deliveryDate)} • {r.priority}</div></div> },
+    { key: "orderNumber", sortable: true, title: "Order No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.orderNumber} /> },
+    { key: "customerName", sortable: true, title: "Customer", width: 220, render: (r) => <div><div className="font-bold">{r.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">Due: {formatDateDDMMMYYYY(r.deliveryDate)} • {r.priority}</div></div> },
     { key: "soleProduct", title: "Sole & Colour", width: 200, render: (r) => `${r.soleProduct?.name} (${r.colour?.name})` },
-    { key: "qty", title: "Ordered / Prod / Disp", width: 185, render: (r) => <strong>{r.qty} / {r.producedQty} / {r.dispatchedQty}</strong> },
+    { key: "qty", sortable: true, title: "Ordered / Prod / Disp", width: 185, render: (r) => <strong>{r.qty} / {r.producedQty} / {r.dispatchedQty}</strong> },
     {
       key: "rmStatus", title: "Raw Material Check", width: 175,
       render: (r) => r.rmStatus?.hasShortage
         ? <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-[11px] font-extrabold">RM SHORTAGE</span>
         : <span className="px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 text-[11px] font-bold">RM AVAILABLE</span>,
     },
-    { key: "status", title: "GM Status", width: 135, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Approved" ? "bg-blue-500/15 text-blue-600" : r.status === "Rejected" ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
+    { key: "status", sortable: true, title: "GM Status", width: 135, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Approved" ? "bg-blue-500/15 text-blue-600" : r.status === "Rejected" ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
     {
       key: "actions", title: "GM Decision", width: 230, align: "right",
       render: (r) => ["Submitted", "Draft", "Returned"].includes(r.status) && hasPermission("customer-orders.approve") ? (
@@ -92,7 +101,17 @@ export const CustomerOrdersPage: React.FC = () => {
         description="Verify raw material availability against BOM and obtain GM approval before orders enter machine production planning."
         actions={hasPermission("customer-orders.create") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> New Customer Order</button>}
       />
-      <CommonDataGrid gridId="hmq_customer_orders" columns={columns} data={orders} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_customer_orders" columns={columns} data={orders} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        onRefresh={loadData}
+        sort={{ sortBy, sortOrder, onSortChange: handleSortChange }}
+        toolbarExtras={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-36"><CommonSelect size="sm" variant="pill" placeholder="All Status" options={["Draft", "Submitted", "Approved", "Rejected", "Returned", "Completed"].map((s) => ({ label: s, value: s }))} value={statusFilter} onChange={(v) => { setStatusFilter(v || ""); setPage(1); }} /></div>
+            <div className="w-36"><CommonSelect size="sm" variant="pill" placeholder="Priority" options={["Normal", "High", "Urgent"].map((p) => ({ label: p, value: p }))} value={priorityFilter} onChange={(v) => { setPriorityFilter(v || ""); setPage(1); }} /></div>
+          </div>
+        }
+        pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }}
+      />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Customer Sole Order">
         <form onSubmit={async (e) => { e.preventDefault(); if (!form.soleProduct || !form.colour || !form.deliveryDate) return toast.error("Sole product, colour, and delivery date are required"); try { await api.post("/erp/customer-orders", { ...form, status: "Submitted" }); toast.success("Order submitted for GM approval"); setDrawerOpen(false); loadData(); } catch (err: any) { toast.error(err?.response?.data?.message || "Failed to submit order"); } }} className="flex flex-col gap-4">

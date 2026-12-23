@@ -24,6 +24,13 @@ export const StockInPage: React.FC = () => {
   const [materials, setMaterials] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({
     poRef: "", supplier: "", invoiceNumber: "", invoiceDate: new Date().toISOString().slice(0, 10),
@@ -34,12 +41,13 @@ export const StockInPage: React.FC = () => {
     setLoading(true);
     try {
       const [gRes, sRes, poRes, mRes] = await Promise.all([
-        api.get("/inventory/stock-in", { params: { limit: 100, search: search || undefined } }),
+        api.get("/inventory/stock-in", { params: { page, limit, search: search || undefined, status: statusFilter || undefined, sortBy, sortOrder } }),
         api.get("/inventory/suppliers", { params: { limit: 100 } }),
         api.get("/inventory/purchase-orders", { params: { limit: 100 } }),
         api.get("/inventory/raw-materials", { params: { limit: 100 } }),
       ]);
       setGrns(gRes.data?.data || []);
+      if (gRes.data?.meta) setMeta(gRes.data.meta);
       setSuppliers(sRes.data?.data || []);
       setPos(poRes.data?.data || []);
       setMaterials(mRes.data?.data || []);
@@ -48,7 +56,7 @@ export const StockInPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); }, [page, limit, search, statusFilter, sortBy, sortOrder]);
 
   const handleAction = async (id: string, action: string) => {
     try {
@@ -61,7 +69,7 @@ export const StockInPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "grnNumber", title: "GRN No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.grnNumber} /> },
+    { key: "grnNumber", sortable: true, title: "GRN No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.grnNumber} /> },
     { key: "supplier", title: "Supplier / Invoice", width: 220, render: (r) => <div><div className="font-bold">{r.supplier?.name}</div><div className="text-[11px] text-[var(--text-muted)]">Inv: {r.invoiceNumber} {r.poRef ? `• ${r.poRef.poNumber}` : ""}</div></div> },
     {
       key: "items", title: "Verification (Inv / Phys / Accepted / Dmg)", width: 290,
@@ -71,7 +79,7 @@ export const StockInPage: React.FC = () => {
         </div>
       )),
     },
-    { key: "status", title: "Workflow Status", width: 145, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-blue-500/15 text-blue-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
+    { key: "status", sortable: true, title: "Workflow Status", width: 145, render: (r) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${r.status === "Posted" ? "bg-blue-500/15 text-blue-600" : "bg-amber-500/15 text-amber-700"}`}>{r.status}</span> },
     {
       key: "actions", title: "Workflow Actions", width: 240, align: "right",
       render: (r) => (
@@ -98,7 +106,16 @@ export const StockInPage: React.FC = () => {
         description="Compare invoice vs physical received quantity, segregate accepted vs damaged/rejected material, and post approved usable stock."
         actions={hasPermission("stock-in.create") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> New Stock In (GRN)</button>}
       />
-      <CommonDataGrid gridId="hmq_stock_in" columns={columns} data={grns} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_stock_in" columns={columns} data={grns} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        onRefresh={loadData}
+        sort={{ sortBy, sortOrder, onSortChange: handleSortChange }}
+        toolbarExtras={
+          <div className="w-40">
+            <CommonSelect size="sm" variant="pill" placeholder="All Status" options={["Draft", "Submitted", "Approved", "Posted", "Reversed"].map((s) => ({ label: s, value: s }))} value={statusFilter} onChange={(v) => { setStatusFilter(v || ""); setPage(1); }} />
+          </div>
+        }
+        pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }}
+      />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Stock In (GRN) Entry" maxWidthClass="max-w-2xl">
         <form

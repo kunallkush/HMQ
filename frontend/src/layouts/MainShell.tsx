@@ -258,7 +258,7 @@ export const MainShell: React.FC = () => {
                       >
                         {active && (
                           <motion.span
-                            layoutId="hmq_sidebar_active_pill"
+                            layoutId={`hmq_nav_pill_${navLayout}`}
                             transition={{ type: "spring", stiffness: 380, damping: 32 }}
                             className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-[0_4px_14px_-3px_rgba(37,99,235,0.45)]"
                           />
@@ -371,7 +371,7 @@ export const MainShell: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-card)]/90 backdrop-blur-md">
-          <div className="max-w-[1600px] mx-auto px-5 h-16 flex items-center justify-between gap-4">
+          <div className="w-full px-4 sm:px-5 h-14 flex items-center justify-between gap-3">
             <BrandBadge />
             <nav className="hidden lg:flex items-center gap-1 overflow-x-auto py-1">
               {primaryTopNav.map((item) => {
@@ -420,7 +420,7 @@ export const MainShell: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-5 py-6">
+        <main className="flex-1 w-full px-4 sm:px-5 py-4">
           <Outlet />
         </main>
 
@@ -437,7 +437,7 @@ export const MainShell: React.FC = () => {
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:flex shrink-0 flex-col border-r border-[var(--border-color)] bg-[var(--bg-card)] sticky top-0 h-screen transition-all duration-200 ${
-          sidebarCollapsed ? "w-[78px]" : "w-64"
+          sidebarCollapsed ? "w-[72px]" : "w-60"
         }`}
       >
         <div className={`p-4 border-b border-[var(--border-color)] flex items-center ${sidebarCollapsed ? "justify-center" : "justify-between"}`}>
@@ -527,7 +527,7 @@ export const MainShell: React.FC = () => {
           <ControlCluster />
         </header>
 
-        <main className="flex-1 px-5 sm:px-6 py-6 max-w-[1480px] w-full mx-auto">
+        <main className="flex-1 w-full px-4 sm:px-5 py-4">
           <Outlet />
         </main>
 

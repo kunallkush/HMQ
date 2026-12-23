@@ -9,7 +9,7 @@ import StockLedger from "../models/StockLedger.model.js";
 import StockAdjustment from "../models/StockAdjustment.model.js";
 import SystemSetting from "../models/SystemSetting.model.js";
 import { nextCode } from "../utils/codeGenerator.js";
-import { getPagination, getMeta } from "../utils/pagination.js";
+import { getPagination, getMeta, getSort } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { writeAudit } from "../utils/auditLogger.js";
 import { emitAlert } from "../utils/alertEngine.js";
@@ -50,12 +50,25 @@ export async function listRawMaterials(q = {}) {
     f.$or = [{ code: re }, { name: re }, { rackLocation: re }];
   }
   if (q.category) f.category = q.category;
+  if (q.unit) f.unit = q.unit;
+  if (q.stockHealth === "critical") {
+    f.$expr = { $lte: ["$currentStock", "$minStock"] };
+  } else if (q.stockHealth === "low") {
+    f.$expr = {
+      $and: [
+        { $gt: ["$currentStock", "$minStock"] },
+        { $lte: ["$currentStock", "$reorderLevel"] },
+      ],
+    };
+  } else if (q.stockHealth === "healthy") {
+    f.$expr = { $gt: ["$currentStock", "$reorderLevel"] };
+  }
   if (q.alertOnly === "true") {
     f.$expr = { $lte: ["$currentStock", "$reorderLevel"] };
   }
 
   const [data, total] = await Promise.all([
-    RawMaterial.find(f).populate("defaultSupplier", "name code").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    RawMaterial.find(f).populate("defaultSupplier", "name code").sort(getSort(q, ["code", "name", "category", "currentStock", "avgRate", "minStock", "rackLocation", "createdAt"])).skip(skip).limit(limit).lean(),
     RawMaterial.countDocuments(f),
   ]);
   return { data, meta: getMeta(page, limit, total) };
@@ -255,10 +268,12 @@ export async function listSuppliers(q = {}) {
   const f = { isDeleted: false };
   if (q.search) {
     const re = new RegExp(escapeRegex(q.search), "i");
-    f.$or = [{ code: re }, { name: re }, { phone: re }, { city: re }];
+    f.$or = [{ code: re }, { name: re }, { phone: re }, { gstNumber: re }, { city: re }];
   }
+  if (q.city) f.city = new RegExp(escapeRegex(q.city), "i");
+  if (q.state) f.state = new RegExp(escapeRegex(q.state), "i");
   const [data, total] = await Promise.all([
-    Supplier.find(f).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Supplier.find(f).sort(getSort(q, ["code", "name", "contactPerson", "phone", "city", "gstNumber", "createdAt"])).skip(skip).limit(limit).lean(),
     Supplier.countDocuments(f),
   ]);
   return { data, meta: getMeta(page, limit, total) };
@@ -299,13 +314,14 @@ export async function listPurchaseOrders(q = {}) {
     f.$or = [{ poNumber: re }, { remarks: re }];
   }
   if (q.status) f.status = q.status;
+  if (q.supplier) f.supplier = q.supplier;
 
   const [data, total] = await Promise.all([
     PurchaseOrder.find(f)
       .populate("supplier", "name code phone")
       .populate("items.material", "code name unit")
       .populate("approvedBy", "fullName")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["poNumber", "poDate", "totalAmount", "status", "expectedDeliveryDate", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -371,6 +387,7 @@ export async function listStockIns(q = {}) {
     f.$or = [{ grnNumber: re }, { invoiceNumber: re }];
   }
   if (q.status) f.status = q.status;
+  if (q.supplier) f.supplier = q.supplier;
 
   const [data, total] = await Promise.all([
     StockIn.find(f)
@@ -379,7 +396,7 @@ export async function listStockIns(q = {}) {
       .populate("items.material", "code name unit")
       .populate("approvedBy", "fullName")
       .populate("postedBy", "fullName")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["grnNumber", "invoiceNumber", "invoiceDate", "receivedDate", "status", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -597,13 +614,14 @@ export async function listStockOuts(q = {}) {
   const { page, limit, skip } = getPagination(q);
   const f = { isDeleted: false };
   if (q.search) f.issueNumber = new RegExp(escapeRegex(q.search), "i");
+  if (q.status) f.status = q.status;
   const [data, total] = await Promise.all([
     StockOut.find(f)
       .populate("jobCard", "jobCardNumber shift")
       .populate("machine", "code name")
       .populate("items.material", "code name unit currentStock")
       .populate("postedBy", "fullName")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["issueNumber", "issueDate", "status", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -731,6 +749,7 @@ export async function listStockLedger(q = {}) {
   const f = {};
   if (q.material) f.material = q.material;
   if (q.txnType) f.txnType = q.txnType;
+  if (q.search) f.refNumber = new RegExp(escapeRegex(q.search), "i");
   if (q.fromDate || q.toDate) {
     f.createdAt = {};
     if (q.fromDate) f.createdAt.$gte = new Date(q.fromDate);
@@ -744,7 +763,7 @@ export async function listStockLedger(q = {}) {
     StockLedger.find(f)
       .populate("material", "code name unit")
       .populate("actionBy", "fullName employeeCode")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["createdAt", "txnType", "refNumber", "openingBalance", "inQty", "outQty", "closingBalance"]))
       .skip(skip)
       .limit(limit)
       .lean(),

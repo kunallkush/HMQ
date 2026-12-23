@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Download, Plus, Upload } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -45,6 +45,14 @@ export const RawMaterialsPage: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [healthFilter, setHealthFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
@@ -60,14 +68,15 @@ export const RawMaterialsPage: React.FC = () => {
   const fetchItems = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/inventory/raw-materials", { params: { limit: 200, search: search || undefined } });
+      const res = await api.get("/inventory/raw-materials", { params: { page, limit, search: search || undefined, category: categoryFilter || undefined, stockHealth: healthFilter || undefined, sortBy, sortOrder } });
       setItems(res.data?.data || []);
+      if (res.data?.meta) setMeta(res.data.meta);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchItems(); }, [search]);
+  useEffect(() => { fetchItems(); }, [page, limit, search, categoryFilter, healthFilter, sortBy, sortOrder]);
 
   const handleEdit = (r: any) => {
     setEditing(r);
@@ -114,10 +123,10 @@ export const RawMaterialsPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "code", title: "Material Code", width: 135, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
-    { key: "name", title: "Material Name", width: 240, render: (r) => <span className="font-bold">{r.name}</span> },
-    { key: "category", title: "Category", width: 150 },
-    { key: "currentStock", title: "Available Stock", width: 150, render: (r) => <span className="font-extrabold">{r.currentStock} {r.unit}</span> },
+    { key: "code", sortable: true, title: "Material Code", width: 135, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
+    { key: "name", sortable: true, title: "Material Name", width: 240, render: (r) => <span className="font-bold">{r.name}</span> },
+    { key: "category", sortable: true, title: "Category", width: 150 },
+    { key: "currentStock", sortable: true, title: "Available Stock", width: 150, render: (r) => <span className="font-extrabold">{r.currentStock} {r.unit}</span> },
     {
       key: "alertStatus", title: "Stock Health", width: 150,
       render: (r) => {
@@ -127,8 +136,8 @@ export const RawMaterialsPage: React.FC = () => {
       },
     },
     { key: "minStock", title: "Min / Reorder", width: 140, render: (r) => `${r.minStock} / ${r.reorderLevel}` },
-    { key: "avgRate", title: "Avg Rate", width: 110, render: (r) => `₹${r.avgRate}` },
-    { key: "rackLocation", title: "Rack", width: 110 },
+    { key: "avgRate", sortable: true, title: "Avg Rate", width: 110, render: (r) => `₹${r.avgRate}` },
+    { key: "rackLocation", sortable: true, title: "Rack", width: 110 },
     ...(hasPermission("raw-materials.edit") || hasPermission("raw-materials.delete")
       ? [{
           key: "actions",
@@ -176,7 +185,38 @@ export const RawMaterialsPage: React.FC = () => {
         }
       />
 
-      <CommonDataGrid gridId="hmq_raw_materials" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchItems} />
+      <CommonDataGrid gridId="hmq_raw_materials" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={(val) => { setSearch(val); setPage(1); }}
+        onRefresh={fetchItems}
+        toolbarExtras={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-44">
+              <CommonSelect
+                size="sm"
+                variant="pill"
+                placeholder="All Categories"
+                options={CATEGORY_OPTIONS}
+                value={categoryFilter}
+                onChange={(val) => { setCategoryFilter(val || ""); setPage(1); }}
+              />
+            </div>
+            <div className="w-40">
+              <CommonSelect
+                size="sm"
+                variant="pill"
+                placeholder="Stock Health"
+                options={[
+                  { label: "Critical Stock", value: "critical" },
+                  { label: "Low Stock", value: "low" },
+                  { label: "Healthy", value: "healthy" },
+                ]}
+                value={healthFilter}
+                onChange={(val) => { setHealthFilter(val || ""); setPage(1); }}
+              />
+            </div>
+          </div>
+        }
+        sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }}
+      />
 
       <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title={editing ? `Edit Material: ${editing.code}` : "Add Raw Material"}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

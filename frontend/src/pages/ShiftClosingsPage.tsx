@@ -23,6 +23,15 @@ export const ShiftClosingsPage: React.FC = () => {
   const [closings, setClosings] = useState<any[]>([]);
   const [jobCards, setJobCards] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [shiftFilter, setShiftFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("shiftDate");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({ jobCard: "", shiftName: "Day", closingSlot: "Final Shift Close", actualGoodQty: 0, rejectQty: 0, issues: "", isLate: false });
 
@@ -30,25 +39,26 @@ export const ShiftClosingsPage: React.FC = () => {
     setLoading(true);
     try {
       const [cRes, jcRes] = await Promise.all([
-        api.get("/erp/shift-closings", { params: { limit: 100 } }),
+        api.get("/erp/shift-closings", { params: { page, limit, search: search || undefined, shiftName: shiftFilter || undefined, status: statusFilter || undefined, sortBy, sortOrder } }),
         api.get("/erp/job-cards", { params: { limit: 100 } }),
       ]);
       setClosings(cRes.data?.data || []);
+      if (cRes.data?.meta) setMeta(cRes.data.meta);
       setJobCards(jcRes.data?.data || []);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); }, [page, limit, search, shiftFilter, statusFilter, sortBy, sortOrder]);
 
   const columns: GridColumn[] = [
-    { key: "closingNumber", title: "Closing ID", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.closingNumber} /> },
-    { key: "shiftName", title: "Shift & Slot", width: 185, render: (r) => `${r.shiftName} • ${r.closingSlot}` },
+    { key: "closingNumber", sortable: true, title: "Closing ID", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.closingNumber} /> },
+    { key: "shiftName", sortable: true, title: "Shift & Slot", width: 185, render: (r) => `${r.shiftName} • ${r.closingSlot}` },
     { key: "jobCard", title: "Job Card & Machine", width: 200, render: (r) => `${r.jobCard?.jobCardNumber} (${r.machine?.name})` },
     { key: "qty", title: "Actual Good / Reject / Balance", width: 220, render: (r) => <strong>{r.actualGoodQty} / {r.rejectQty} / Bal {r.balanceQty}</strong> },
     { key: "isLate", title: "Timeliness", width: 130, render: (r) => r.isLate ? <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-xs font-bold">LATE</span> : <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 text-xs font-bold">ON TIME</span> },
-    { key: "status", title: "Status", width: 120 },
+    { key: "status", sortable: true, title: "Status", width: 120 },
     {
       key: "actions", title: "Review", width: 120, align: "right",
       render: (r) => r.status === "Submitted" && hasPermission("shift-closings.approve") ? (
@@ -67,7 +77,7 @@ export const ShiftClosingsPage: React.FC = () => {
         description="Submit shift-end production counts, pending balances, and trigger instant alerts to Production Head if late."
         actions={hasPermission("shift-closings.create") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Submit Shift Closing</button>}
       />
-      <CommonDataGrid gridId="hmq_shift_closings" columns={columns} data={closings} loading={loading} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_shift_closings" columns={columns} data={closings} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }} onRefresh={loadData} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} toolbarExtras={<div className="flex flex-wrap items-center gap-2"><div className="w-32"><CommonSelect size="sm" variant="pill" placeholder="Shift" options={["Day", "Night"].map((s) => ({ label: s, value: s }))} value={shiftFilter} onChange={(v) => { setShiftFilter(v || ""); setPage(1); }} /></div><div className="w-36"><CommonSelect size="sm" variant="pill" placeholder="All Status" options={["Submitted", "Approved"].map((s) => ({ label: s, value: s }))} value={statusFilter} onChange={(v) => { setStatusFilter(v || ""); setPage(1); }} /></div></div>} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Submit Shift Closing Report">
         <form onSubmit={async (e) => { e.preventDefault(); if (!form.jobCard) return toast.error("Select an active Job Card"); await api.post("/erp/shift-closings", form); toast.success("Shift closing submitted"); setDrawerOpen(false); loadData(); }} className="flex flex-col gap-4">

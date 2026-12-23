@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -26,6 +26,13 @@ export const PlantMastersPage: React.FC = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
@@ -41,17 +48,18 @@ export const PlantMastersPage: React.FC = () => {
     setLoading(true);
     try {
       const [res, pRes] = await Promise.all([
-        api.get(`/erp/masters/${tab}`, { params: { limit: 100 } }),
+        api.get(`/erp/masters/${tab}`, { params: { page, limit, search: search || undefined, sortBy, sortOrder } }),
         api.get("/erp/masters/sole-products", { params: { limit: 100 } }),
       ]);
       setRows(res.data?.data || []);
+      if (res.data?.meta) setMeta(res.data.meta);
       setProducts(pRes.data?.data || []);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { loadData(); }, [tab]);
+  useEffect(() => { loadData(); }, [tab, page, limit, search, sortBy, sortOrder]);
 
   const handleEdit = (r: any) => {
     setEditing(r);
@@ -84,8 +92,8 @@ export const PlantMastersPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "code", title: "Code", width: 140, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
-    { key: "name", title: "Name", width: 240, render: (r) => <strong>{r.name}</strong> },
+    { key: "code", sortable: true, title: "Code", width: 140, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
+    { key: "name", sortable: true, title: "Name", width: 240, render: (r) => <strong>{r.name}</strong> },
     {
       key: "details", title: "Specifications", width: 280,
       render: (r) => tab === "machines" ? `Shift Capacity: ${r.capacityPerShift} ${r.capacityUnit}`
@@ -131,7 +139,7 @@ export const PlantMastersPage: React.FC = () => {
         <CommonSegmentedTabs
           id="plant_masters_tabs"
           value={tab}
-          onChange={(val) => setTab(val as any)}
+          onChange={(val) => { setTab(val as any); setPage(1); }}
           options={[
             { label: "MACHINES", value: "machines" },
             { label: "SOLE PRODUCTS", value: "sole-products" },
@@ -141,7 +149,7 @@ export const PlantMastersPage: React.FC = () => {
         />
       </div>
 
-      <CommonDataGrid gridId={`hmq_master_${tab}`} columns={columns} data={rows} loading={loading} onRefresh={loadData} />
+      <CommonDataGrid gridId={`hmq_master_${tab}`} columns={columns} data={rows} loading={loading} searchValue={search} onSearchChange={(val) => { setSearch(val); setPage(1); }} onRefresh={loadData} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title={editing ? `Edit ${tab.toUpperCase()}: ${editing.code}` : `Add ${tab.toUpperCase()}`}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

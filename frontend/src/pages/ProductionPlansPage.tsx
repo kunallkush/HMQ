@@ -25,6 +25,14 @@ export const ProductionPlansPage: React.FC = () => {
   const [machines, setMachines] = useState<any[]>([]);
   const [dies, setDies] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [shiftFilter, setShiftFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("planDate");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({ order: "", machine: "", dieMould: "", planDate: new Date().toISOString().slice(0, 10), shift: "Day", plannedQty: 500, remarks: "" });
 
@@ -32,12 +40,13 @@ export const ProductionPlansPage: React.FC = () => {
     setLoading(true);
     try {
       const [pRes, oRes, mRes, dRes] = await Promise.all([
-        api.get("/erp/production-plans", { params: { limit: 100 } }),
+        api.get("/erp/production-plans", { params: { page, limit, search: search || undefined, shift: shiftFilter || undefined, sortBy, sortOrder } }),
         api.get("/erp/customer-orders", { params: { status: "Approved", limit: 100 } }),
         api.get("/erp/masters/machines", { params: { limit: 100 } }),
         api.get("/erp/masters/die-moulds", { params: { limit: 100 } }),
       ]);
       setPlans(pRes.data?.data || []);
+      if (pRes.data?.meta) setMeta(pRes.data.meta);
       setApprovedOrders(oRes.data?.data || []);
       setMachines(mRes.data?.data || []);
       setDies(dRes.data?.data || []);
@@ -46,14 +55,14 @@ export const ProductionPlansPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); }, [page, limit, search, shiftFilter, sortBy, sortOrder]);
 
   const columns: GridColumn[] = [
-    { key: "planNumber", title: "Plan No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.planNumber} /> },
+    { key: "planNumber", sortable: true, title: "Plan No", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.planNumber} /> },
     { key: "order", title: "Approved Order", width: 210, render: (r) => <div><div className="font-bold">{r.order?.orderNumber} — {r.order?.customerName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.order?.soleProduct?.name}</div></div> },
     { key: "machine", title: "Machine & Die", width: 210, render: (r) => `${r.machine?.name} • ${r.dieMould?.code}` },
-    { key: "planDate", title: "Date & Shift", width: 160, render: (r) => `${formatDateDDMMMYYYY(r.planDate)} (${r.shift})` },
-    { key: "plannedQty", title: "Planned Pairs", width: 130, render: (r) => <strong>{r.plannedQty} Pairs</strong> },
+    { key: "planDate", sortable: true, title: "Date & Shift", width: 160, render: (r) => `${formatDateDDMMMYYYY(r.planDate)} (${r.shift})` },
+    { key: "plannedQty", sortable: true, title: "Planned Pairs", width: 130, render: (r) => <strong>{r.plannedQty} Pairs</strong> },
     {
       key: "capacityWarning", title: "Capacity Check", width: 220,
       render: (r) => r.capacityWarning
@@ -70,7 +79,7 @@ export const ProductionPlansPage: React.FC = () => {
         description="Assign GM-approved customer orders to injection machines, compatible die/moulds, and shifts with automatic capacity overload alerts."
         actions={hasPermission("production-plans.create") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Schedule Production Plan</button>}
       />
-      <CommonDataGrid gridId="hmq_production_plans" columns={columns} data={plans} loading={loading} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_production_plans" columns={columns} data={plans} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }} onRefresh={loadData} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} toolbarExtras={<div className="w-36"><CommonSelect size="sm" variant="pill" placeholder="All Shifts" options={["Day", "Night"].map((s) => ({ label: s, value: s }))} value={shiftFilter} onChange={(v) => { setShiftFilter(v || ""); setPage(1); }} /></div>} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Schedule Approved Order on Machine">
         <form

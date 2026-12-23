@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckSquare, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { CheckSquare, Plus, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -23,6 +23,12 @@ export const RolesPage: React.FC = () => {
   const [permMap, setPermMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<any | null>(null);
   const [roleName, setRoleName] = useState("");
@@ -34,10 +40,11 @@ export const RolesPage: React.FC = () => {
     setLoading(true);
     try {
       const [rRes, mRes] = await Promise.all([
-        api.get("/roles", { params: { limit: 100, search: search || undefined } }),
+        api.get("/roles", { params: { page, limit, search: search || undefined, sortBy, sortOrder } }),
         api.get("/roles/matrix"),
       ]);
       setRoles(rRes.data?.data || []);
+      if (rRes.data?.meta) setMeta(rRes.data.meta);
       setModules(mRes.data?.data?.modules || []);
       const map: Record<string, string> = {};
       (mRes.data?.data?.permissions || []).forEach((p: any) => { map[p.name] = p._id; });
@@ -47,7 +54,7 @@ export const RolesPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { fetchAll(); }, [search]);
+  useEffect(() => { fetchAll(); }, [page, limit, search, sortBy, sortOrder]);
 
   const togglePerm = (permId?: string) => {
     if (!permId) return;
@@ -81,7 +88,7 @@ export const RolesPage: React.FC = () => {
 
   const columns: GridColumn[] = [
     { key: "srNo", title: "Sr.", width: 70, pinned: true, locked: true },
-    { key: "name", title: "Role Name", width: 220, render: (row) => <div className="flex items-center gap-2 font-bold"><ShieldCheck size={15} className="text-[#2563EB]" /><span>{row.name}</span></div> },
+    { key: "name", sortable: true, title: "Role Name", width: 220, render: (row) => <div className="flex items-center gap-2 font-bold"><ShieldCheck size={15} className="text-[#2563EB]" /><span>{row.name}</span></div> },
     {
       key: "permissions", title: "Module Permissions Granted", width: 420,
       render: (row) => row.name.toLowerCase() === "admin/owner"
@@ -113,7 +120,7 @@ export const RolesPage: React.FC = () => {
         description="Configure module-wise View, Create, Edit, Delete, Submit, Approve, Post, Import, and Export permissions per role."
         actions={hasPermission("roles.create") && <button type="button" onClick={() => { setEditingRole(null); setRoleName(""); setSelectedPermIds([]); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Create Role</button>}
       />
-      <CommonDataGrid gridId="hmq_roles_matrix" columns={columns} data={roles} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchAll} />
+      <CommonDataGrid gridId="hmq_roles_matrix" columns={columns} data={roles} loading={loading} searchValue={search} onSearchChange={(val) => { setSearch(val); setPage(1); }} onRefresh={fetchAll} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingRole ? `Edit Matrix: ${editingRole.name}` : "Create New Role"} maxWidthClass="max-w-4xl">
         <form onSubmit={handleSave} className="flex flex-col gap-5">

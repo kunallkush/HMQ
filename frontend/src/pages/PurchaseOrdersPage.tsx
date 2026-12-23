@@ -23,6 +23,13 @@ export const PurchaseOrdersPage: React.FC = () => {
   const [materials, setMaterials] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState({ supplier: "", expectedDeliveryDate: "", material: "", orderedQty: 500, rate: 140, remarks: "" });
 
@@ -30,11 +37,12 @@ export const PurchaseOrdersPage: React.FC = () => {
     setLoading(true);
     try {
       const [poRes, sRes, mRes] = await Promise.all([
-        api.get("/inventory/purchase-orders", { params: { limit: 100, search: search || undefined } }),
+        api.get("/inventory/purchase-orders", { params: { page, limit, search: search || undefined, status: statusFilter || undefined, sortBy, sortOrder } }),
         api.get("/inventory/suppliers", { params: { limit: 100 } }),
         api.get("/inventory/raw-materials", { params: { limit: 100 } }),
       ]);
       setOrders(poRes.data?.data || []);
+      if (poRes.data?.meta) setMeta(poRes.data.meta);
       setSuppliers(sRes.data?.data || []);
       setMaterials(mRes.data?.data || []);
     } finally {
@@ -42,10 +50,10 @@ export const PurchaseOrdersPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); }, [page, limit, search, statusFilter, sortBy, sortOrder]);
 
   const columns: GridColumn[] = [
-    { key: "poNumber", title: "PO Number", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.poNumber} /> },
+    { key: "poNumber", sortable: true, title: "PO Number", width: 145, pinned: true, locked: true, render: (r) => <CodePill code={r.poNumber} /> },
     { key: "supplier", title: "Supplier", width: 220, render: (r) => <span className="font-bold">{r.supplier?.name}</span> },
     {
       key: "items", title: "Ordered / Received / Pending", width: 260,
@@ -55,8 +63,8 @@ export const PurchaseOrdersPage: React.FC = () => {
         </div>
       )),
     },
-    { key: "totalAmount", title: "PO Value", width: 120, render: (r) => `₹${Number(r.totalAmount || 0).toLocaleString("en-IN")}` },
-    { key: "status", title: "Status", width: 150, render: (r) => <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/15 text-[#1D4ED8] text-xs font-bold">{r.status}</span> },
+    { key: "totalAmount", sortable: true, title: "PO Value", width: 120, render: (r) => `₹${Number(r.totalAmount || 0).toLocaleString("en-IN")}` },
+    { key: "status", sortable: true, title: "Status", width: 150, render: (r) => <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/15 text-[#1D4ED8] text-xs font-bold">{r.status}</span> },
     {
       key: "actions", title: "Approval", width: 130, align: "right",
       render: (r) => ["Draft", "Submitted"].includes(r.status) && hasPermission("purchase-orders.approve") ? (
@@ -75,7 +83,16 @@ export const PurchaseOrdersPage: React.FC = () => {
         description="Raise raw material POs and monitor ordered, received, pending, short, and excess quantities."
         actions={hasPermission("purchase-orders.create") && <button type="button" onClick={() => setDrawerOpen(true)} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Create PO</button>}
       />
-      <CommonDataGrid gridId="hmq_purchase_orders" columns={columns} data={orders} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_purchase_orders" columns={columns} data={orders} loading={loading} searchValue={search} onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        onRefresh={loadData}
+        sort={{ sortBy, sortOrder, onSortChange: handleSortChange }}
+        toolbarExtras={
+          <div className="w-44">
+            <CommonSelect size="sm" variant="pill" placeholder="All Status" options={["Draft", "Submitted", "Approved", "Partially Received", "Completed", "Cancelled"].map((s) => ({ label: s, value: s }))} value={statusFilter} onChange={(v) => { setStatusFilter(v || ""); setPage(1); }} />
+          </div>
+        }
+        pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }}
+      />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Create Purchase Order">
         <form

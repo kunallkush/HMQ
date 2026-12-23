@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { KeyRound, Pencil, Plus, Shield, Trash2 } from "lucide-react";
+import { KeyRound, Plus, Shield } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -25,6 +25,15 @@ export const UsersPage: React.FC = () => {
   const [modules, setModules] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [shiftFilter, setShiftFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any | null>(null);
   const [form, setForm] = useState({
@@ -38,11 +47,12 @@ export const UsersPage: React.FC = () => {
     setLoading(true);
     try {
       const [uRes, rRes, mRes] = await Promise.all([
-        api.get("/users", { params: { limit: 100, search: search || undefined } }),
+        api.get("/users", { params: { page, limit, search: search || undefined, role: roleFilter || undefined, department: deptFilter || undefined, shift: shiftFilter || undefined, sortBy, sortOrder } }),
         api.get("/roles", { params: { limit: 100 } }),
         api.get("/roles/matrix"),
       ]);
       setUsers(uRes.data?.data || []);
+      if (uRes.data?.meta) setMeta(uRes.data.meta);
       setRoles(rRes.data?.data || []);
       setModules(mRes.data?.data?.modules || []);
     } finally {
@@ -50,7 +60,7 @@ export const UsersPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { loadData(); }, [search]);
+  useEffect(() => { loadData(); }, [page, limit, search, roleFilter, deptFilter, shiftFilter, sortBy, sortOrder]);
 
   const selectedRoleObj = roles.find((r) => r._id === form.role);
   const roleInheritedPerms = new Set((selectedRoleObj?.permissions || []).map((p: any) => (typeof p === "object" ? p.name : p)));
@@ -95,10 +105,10 @@ export const UsersPage: React.FC = () => {
   const ALL_ACTIONS = ["view", "create", "edit", "delete", "submit", "approve", "post", "cancel", "import", "export", "print"];
 
   const columns: GridColumn[] = [
-    { key: "employeeCode", title: "Emp ID", width: 120, pinned: true, locked: true, render: (r) => <CodePill code={r.employeeCode} /> },
-    { key: "fullName", title: "Employee", width: 220, render: (r) => <div><div className="font-bold">{r.fullName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.email}</div></div> },
+    { key: "employeeCode", sortable: true, title: "Emp ID", width: 120, pinned: true, locked: true, render: (r) => <CodePill code={r.employeeCode} /> },
+    { key: "fullName", sortable: true, title: "Employee", width: 220, render: (r) => <div><div className="font-bold">{r.fullName}</div><div className="text-[11px] text-[var(--text-muted)]">{r.email}</div></div> },
     { key: "role", title: "Assigned Role", width: 170, render: (r) => <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/12 text-[#1D4ED8] dark:text-[#60A5FA] text-xs font-bold"><Shield size={12} /> {r.role?.name}</span> },
-    { key: "department", title: "Dept / Shift", width: 160, render: (r) => `${r.department} (${r.shift})` },
+    { key: "department", sortable: true, title: "Dept / Shift", width: 160, render: (r) => `${r.department} (${r.shift})` },
     {
       key: "overrides", title: "User-Wise Overrides", width: 210,
       render: (r) => {
@@ -138,7 +148,44 @@ export const UsersPage: React.FC = () => {
         description="Assign primary factory roles and customize individual user permissions (grant extra actions or restrict specific module actions)."
         actions={hasPermission("users.create") && <button type="button" onClick={() => { setEditingUser(null); setForm({ employeeCode: "", fullName: "", email: "", phoneNumber: "", department: "Production", shift: "Day", role: roles[0]?._id || "", password: "", isActive: true, grantedPermissions: [], revokedPermissions: [] }); setDrawerOpen(true); }} className={COMMON_UI.pillBtnPrimary}><Plus size={15} /> Add Employee</button>}
       />
-      <CommonDataGrid gridId="hmq_users_list" columns={columns} data={users} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={loadData} />
+      <CommonDataGrid gridId="hmq_users_list" columns={columns} data={users} loading={loading} searchValue={search} onSearchChange={(val) => { setSearch(val); setPage(1); }}
+        onRefresh={loadData}
+        toolbarExtras={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-40">
+              <CommonSelect
+                size="sm"
+                variant="pill"
+                placeholder="All Roles"
+                options={roles.map((r) => ({ label: r.name, value: r._id }))}
+                value={roleFilter}
+                onChange={(val) => { setRoleFilter(val || ""); setPage(1); }}
+              />
+            </div>
+            <div className="w-44">
+              <CommonSelect
+                size="sm"
+                variant="pill"
+                placeholder="All Departments"
+                options={["Production", "Store & Purchase", "Packing & Dispatch", "Accounts", "Management"].map((d) => ({ label: d, value: d }))}
+                value={deptFilter}
+                onChange={(val) => { setDeptFilter(val || ""); setPage(1); }}
+              />
+            </div>
+            <div className="w-36">
+              <CommonSelect
+                size="sm"
+                variant="pill"
+                placeholder="All Shifts"
+                options={["Day", "Night", "General"].map((s) => ({ label: s, value: s }))}
+                value={shiftFilter}
+                onChange={(val) => { setShiftFilter(val || ""); setPage(1); }}
+              />
+            </div>
+          </div>
+        }
+        sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }}
+      />
 
       <SlideOverDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingUser ? `Edit Employee: ${editingUser.fullName}` : "Register Factory Employee"} maxWidthClass="max-w-4xl">
         <form onSubmit={handleSave} className="flex flex-col gap-5">

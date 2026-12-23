@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 import { useAuth } from "@/context/AuthContext";
@@ -23,6 +23,13 @@ export const SuppliersPage: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [meta, setMeta] = useState({ page: 1, limit: 10, totalRecords: 0, totalPages: 1 });
+  const handleSortChange = (key: string) => { if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc")); else { setSortBy(key); setSortOrder("asc"); } setPage(1); };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
@@ -37,14 +44,15 @@ export const SuppliersPage: React.FC = () => {
   const fetchItems = async () => {
     setLoading(true);
     try {
-      const res = await api.get("/inventory/suppliers", { params: { limit: 200, search: search || undefined } });
+      const res = await api.get("/inventory/suppliers", { params: { page, limit, search: search || undefined, city: cityFilter || undefined, sortBy, sortOrder } });
       setItems(res.data?.data || []);
+      if (res.data?.meta) setMeta(res.data.meta);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchItems(); }, [search]);
+  useEffect(() => { fetchItems(); }, [page, limit, search, cityFilter, sortBy, sortOrder]);
 
   const handleEdit = (r: any) => {
     setEditing(r);
@@ -78,12 +86,12 @@ export const SuppliersPage: React.FC = () => {
   };
 
   const columns: GridColumn[] = [
-    { key: "code", title: "Supplier Code", width: 140, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
-    { key: "name", title: "Supplier Name", width: 240, render: (r) => <span className="font-bold">{r.name}</span> },
-    { key: "contactPerson", title: "Contact Person", width: 160 },
-    { key: "phone", title: "Phone", width: 140 },
-    { key: "gstNumber", title: "GSTIN", width: 160 },
-    { key: "city", title: "City / State", width: 160, render: (r) => `${r.city || ""}${r.state ? `, ${r.state}` : ""}` },
+    { key: "code", sortable: true, title: "Supplier Code", width: 140, pinned: true, locked: true, render: (r) => <CodePill code={r.code} /> },
+    { key: "name", sortable: true, title: "Supplier Name", width: 240, render: (r) => <span className="font-bold">{r.name}</span> },
+    { key: "contactPerson", sortable: true, title: "Contact Person", width: 160 },
+    { key: "phone", sortable: true, title: "Phone", width: 140 },
+    { key: "gstNumber", sortable: true, title: "GSTIN", width: 160 },
+    { key: "city", sortable: true, title: "City / State", width: 160, render: (r) => `${r.city || ""}${r.state ? `, ${r.state}` : ""}` },
     ...(hasPermission("suppliers.edit") || hasPermission("suppliers.delete")
       ? [{
           key: "actions",
@@ -117,7 +125,7 @@ export const SuppliersPage: React.FC = () => {
           </button>
         )}
       />
-      <CommonDataGrid gridId="hmq_suppliers" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={setSearch} onRefresh={fetchItems} />
+      <CommonDataGrid gridId="hmq_suppliers" columns={columns} data={items} loading={loading} searchValue={search} onSearchChange={(val) => { setSearch(val); setPage(1); }} onRefresh={fetchItems} toolbarExtras={<div className="w-44"><CommonInput size="sm" variant="pill" clearable value={cityFilter} onChange={(e) => { setCityFilter(e.target.value); setPage(1); }} placeholder="Filter city..." /></div>} sort={{ sortBy, sortOrder, onSortChange: handleSortChange }} pagination={{ meta, onPageChange: setPage, onLimitChange: (l) => { setLimit(l); setPage(1); }, pageSizeOptions: [10, 20, 50, 100] }} />
 
       <SlideOverDrawer open={drawerOpen} onClose={resetAndClose} title={editing ? `Edit Supplier: ${editing.code}` : "Add Supplier"}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

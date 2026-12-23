@@ -77,15 +77,22 @@ export const AuditLogsPage: React.FC = () => {
   const [userFilter, setUserFilter] = useState<{ id: string; name: string } | null>(null);
 
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [meta, setMeta] = useState<GridPaginationMeta>({
-    page: 1, limit: 20, totalRecords: 0, totalPages: 1,
+    page: 1, limit: 10, totalRecords: 0, totalPages: 1,
   });
+  const handleSortChange = (key: string) => {
+    if (sortBy === key) setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+    else { setSortBy(key); setSortOrder("asc"); }
+    setPage(1);
+  };
 
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [showRawJson, setShowRawJson] = useState(false);
 
-  const fetchLogs = async (targetPage = page, targetLimit = limit) => {
+  const fetchLogs = async (targetPage = page, targetLimit = limit, targetSortBy = sortBy, targetSortOrder = sortOrder) => {
     setLoading(true);
     try {
       const res = await auditService.list({
@@ -96,6 +103,8 @@ export const AuditLogsPage: React.FC = () => {
         performedBy: userFilter?.id || undefined,
         fromDate: fromDate ? new Date(`${fromDate}T00:00:00`).toISOString() : undefined,
         toDate: toDate ? new Date(`${toDate}T23:59:59.999`).toISOString() : undefined,
+        sortBy: targetSortBy,
+        sortOrder: targetSortOrder,
       });
 
       const list = Array.isArray(res.data) ? res.data : [];
@@ -118,8 +127,8 @@ export const AuditLogsPage: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-    fetchLogs(1, limit);
-  }, [moduleFilter, actionFilter, fromDate, toDate, userFilter]);
+    fetchLogs(1, limit, sortBy, sortOrder);
+  }, [moduleFilter, actionFilter, fromDate, toDate, userFilter, sortBy, sortOrder]);
 
   const resetFilters = () => {
     setModuleFilter("");
@@ -141,7 +150,7 @@ export const AuditLogsPage: React.FC = () => {
       ),
     },
     {
-      key: "createdAt", title: "Timestamp", width: 165,
+      key: "createdAt", sortable: true, title: "Timestamp", width: 165,
       render: (row) => {
         const { date, time } = formatDateTime(row.createdAt);
         return (
@@ -153,7 +162,7 @@ export const AuditLogsPage: React.FC = () => {
       },
     },
     {
-      key: "performedByName", title: "Performed By", width: 210,
+      key: "performedByName", sortable: true, title: "Performed By", width: 210,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="h-7 w-7 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/25 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center text-xs font-bold shrink-0">
@@ -178,7 +187,7 @@ export const AuditLogsPage: React.FC = () => {
       ),
     },
     {
-      key: "action", title: "Action", width: 140,
+      key: "action", sortable: true, title: "Action", width: 140,
       render: (row) => {
         const style = ACTION_STYLES[row.action] || "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-color)]";
         return (
@@ -189,7 +198,7 @@ export const AuditLogsPage: React.FC = () => {
       },
     },
     {
-      key: "module", title: "Module / Entity", width: 170,
+      key: "module", sortable: true, title: "Module / Entity", width: 170,
       render: (row) => (
         <div className="flex flex-col">
           <span className="text-xs font-bold capitalize text-[var(--text-primary)]">{row.module}</span>
@@ -217,7 +226,7 @@ export const AuditLogsPage: React.FC = () => {
       },
     },
     {
-      key: "ipAddress", title: "IP Address", width: 130, defaultVisible: true,
+      key: "ipAddress", sortable: true, title: "IP Address", width: 130, defaultVisible: true,
       render: (row) => <span className="font-mono text-[11px] text-[var(--text-muted)]">{row.ipAddress || "—"}</span>,
     },
     {
@@ -298,7 +307,8 @@ export const AuditLogsPage: React.FC = () => {
           columns={columns}
           data={logs}
           loading={loading}
-          onRefresh={() => fetchLogs(page, limit)}
+          onRefresh={() => fetchLogs(page, limit, sortBy, sortOrder)}
+          sort={{ sortBy, sortOrder, onSortChange: handleSortChange }}
           tableHeight="calc(100vh - 410px)"
           pagination={{
             meta,

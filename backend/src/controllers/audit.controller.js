@@ -1,5 +1,5 @@
 import AuditLog from "../models/AuditLog.model.js";
-import { getPagination, getMeta } from "../utils/pagination.js";
+import { getPagination, getMeta, getSort } from "../utils/pagination.js";
 import { success } from "../utils/ApiResponse.js";
 
 export const list = async (req, res) => {
@@ -18,7 +18,7 @@ export const list = async (req, res) => {
     if (req.query.toDate) f.createdAt.$lte = new Date(req.query.toDate);
   }
   const [data, total] = await Promise.all([
-    AuditLog.find(f).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    AuditLog.find(f).sort(getSort(req.query, ["createdAt", "action", "module", "performedByName", "ipAddress"])).skip(skip).limit(limit).lean(),
     AuditLog.countDocuments(f),
   ]);
   return success(

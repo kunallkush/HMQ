@@ -12,7 +12,7 @@ import RawMaterial from "../models/RawMaterial.model.js";
 import StockLedger from "../models/StockLedger.model.js";
 import SystemSetting from "../models/SystemSetting.model.js";
 import { nextCode } from "../utils/codeGenerator.js";
-import { getPagination, getMeta } from "../utils/pagination.js";
+import { getPagination, getMeta, getSort } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { writeAudit } from "../utils/auditLogger.js";
 import { emitAlert } from "../utils/alertEngine.js";
@@ -25,7 +25,7 @@ export async function listMaster(Model, q = {}, populate = []) {
     const re = new RegExp(escapeRegex(q.search), "i");
     f.$or = [{ code: re }, { name: re }];
   }
-  let query = Model.find(f).sort({ createdAt: -1 }).skip(skip).limit(limit);
+  let query = Model.find(f).sort(getSort(q, ["code", "name", "capacityPerShift", "soleType", "finishedStock", "sizeLabel", "createdAt"])).skip(skip).limit(limit);
   for (const p of populate) query = query.populate(p);
   const [data, total] = await Promise.all([query.lean(), Model.countDocuments(f)]);
   return { data, meta: getMeta(page, limit, total) };
@@ -88,13 +88,14 @@ export async function listCustomerOrders(q = {}) {
     f.$or = [{ orderNumber: re }, { customerName: re }];
   }
   if (q.status) f.status = q.status;
+  if (q.priority) f.priority = q.priority;
 
   const [orders, total] = await Promise.all([
     CustomerOrder.find(f)
       .populate("soleProduct", "code name soleType finishedStock bom")
       .populate("colour", "code name hexCode")
       .populate("approvedBy", "fullName")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["orderNumber", "customerName", "qty", "deliveryDate", "priority", "status", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -210,6 +211,8 @@ export async function listProductionPlans(q = {}) {
   const { page, limit, skip } = getPagination(q);
   const f = { isDeleted: false };
   if (q.search) f.planNumber = new RegExp(escapeRegex(q.search), "i");
+  if (q.shift) f.shift = q.shift;
+  if (q.status) f.status = q.status;
   const [data, total] = await Promise.all([
     ProductionPlan.find(f)
       .populate({
@@ -222,7 +225,7 @@ export async function listProductionPlans(q = {}) {
       })
       .populate("machine", "code name capacityPerShift capacityUnit")
       .populate("dieMould", "code name sizeLabel")
-      .sort({ planDate: -1, createdAt: -1 })
+      .sort(getSort(q, ["planNumber", "planDate", "shift", "plannedQty", "status", "createdAt"], { planDate: -1, createdAt: -1 }))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -306,6 +309,7 @@ export async function listJobCards(q = {}) {
   const f = { isDeleted: false };
   if (q.search) f.jobCardNumber = new RegExp(escapeRegex(q.search), "i");
   if (q.status) f.status = q.status;
+  if (q.shift) f.shift = q.shift;
 
   const [data, total] = await Promise.all([
     JobCard.find(f)
@@ -321,7 +325,7 @@ export async function listJobCards(q = {}) {
       .populate("machine", "code name")
       .populate("dieMould", "code name")
       .populate("operator", "fullName employeeCode")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["jobCardNumber", "jobDate", "shift", "targetQty", "goodQty", "rejectQty", "status", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -382,13 +386,18 @@ export async function recordJobCardOutput(id, { goodQty, rejectQty, wastageQty, 
 export async function listShiftClosings(q = {}) {
   const { page, limit, skip } = getPagination(q);
   const f = { isDeleted: false };
+  if (q.search) f.closingNumber = new RegExp(escapeRegex(q.search), "i");
+  if (q.shiftName) f.shiftName = q.shiftName;
+  if (q.status) f.status = q.status;
+  if (q.isLate === "true") f.isLate = true;
+  if (q.isLate === "false") f.isLate = false;
   const [data, total] = await Promise.all([
     ShiftClosing.find(f)
       .populate("machine", "code name")
       .populate("jobCard", "jobCardNumber targetQty goodQty rejectQty")
       .populate("submittedBy", "fullName")
       .populate("approvedBy", "fullName")
-      .sort({ shiftDate: -1, createdAt: -1 })
+      .sort(getSort(q, ["closingNumber", "shiftDate", "shiftName", "actualGoodQty", "rejectQty", "status", "createdAt"], { shiftDate: -1, createdAt: -1 }))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -458,6 +467,9 @@ export async function approveShiftClosing(id, req) {
 export async function listPackingEntries(q = {}) {
   const { page, limit, skip } = getPagination(q);
   const f = { isDeleted: false };
+  if (q.search) f.packNumber = new RegExp(escapeRegex(q.search), "i");
+  if (q.packType) f.packType = q.packType;
+  if (q.status) f.status = q.status;
   const [data, total] = await Promise.all([
     PackingEntry.find(f)
       .populate({
@@ -470,7 +482,7 @@ export async function listPackingEntries(q = {}) {
       })
       .populate("jobCard", "jobCardNumber goodQty rejectQty")
       .populate("approvedBy", "fullName")
-      .sort({ createdAt: -1 })
+      .sort(getSort(q, ["packNumber", "packType", "packedQty", "packDate", "status", "createdAt"]))
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -536,6 +548,11 @@ export async function approveAndPostPacking(id, req) {
 export async function listDispatches(q = {}) {
   const { page, limit, skip } = getPagination(q);
   const f = { isDeleted: false };
+  if (q.search) {
+    const re = new RegExp(escapeRegex(q.search), "i");
+    f.$or = [{ dispatchNumber: re }, { customerName: re }, { vehicleNumber: re }, { lrNumber: re }];
+  }
+  if (q.status) f.status = q.status;
   const [data, total] = await Promise.all([
     Dispatch.find(f)
       .populate({
@@ -547,7 +564,7 @@ export async function listDispatches(q = {}) {
         ],
       })
       .populate("postedBy", "fullName")
-      .sort({ dispatchDate: -1, createdAt: -1 })
+      .sort(getSort(q, ["dispatchNumber", "customerName", "dispatchedQty", "dispatchDate", "status", "createdAt"], { dispatchDate: -1, createdAt: -1 }))
       .skip(skip)
       .limit(limit)
       .lean(),
