@@ -125,18 +125,18 @@ export const UsersPage: React.FC = () => {
     },
     ...(hasPermission("users.edit") || hasPermission("users.delete")
       ? [{
-          key: "actions", title: "Actions", width: 110, align: "right" as const, pinned: "right" as const,
-          render: (r: any) => (
-            <RowActionButtons
-              canEdit={hasPermission("users.edit")}
-              canDelete={hasPermission("users.delete")}
-              onEdit={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }}
-              onDelete={() => setDeleteTarget(r)}
-              editTitle="Edit Employee"
-              deleteTitle="Delete Employee"
-            />
-          ),
-        }]
+        key: "actions", title: "Actions", width: 110, align: "right" as const, pinned: "right" as const,
+        render: (r: any) => (
+          <RowActionButtons
+            canEdit={hasPermission("users.edit")}
+            canDelete={hasPermission("users.delete")}
+            onEdit={() => { setEditingUser(r); setForm({ employeeCode: r.employeeCode, fullName: r.fullName, email: r.email, phoneNumber: r.phoneNumber || "", department: r.department || "Production", shift: r.shift || "Day", role: r.role?._id || "", password: "", isActive: r.isActive !== false, grantedPermissions: r.grantedPermissions || [], revokedPermissions: r.revokedPermissions || [] }); setDrawerOpen(true); }}
+            onDelete={() => setDeleteTarget(r)}
+            editTitle="Edit Employee"
+            deleteTitle="Delete Employee"
+          />
+        ),
+      }]
       : []),
   ];
 
@@ -221,31 +221,57 @@ export const UsersPage: React.FC = () => {
           </div>
 
           <div className="border-t border-[var(--border-color)] pt-4">
-            <div className="text-xs font-extrabold flex items-center gap-1.5 mb-2"><KeyRound size={14} className="text-[#2563EB]" /><span>User-Wise Module Permission Overrides</span></div>
-            <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)] max-h-80">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 bg-[var(--grid-header)] text-[#1E3A8A] dark:text-[#BFDBFE]">
+            <div className="text-xs font-extrabold flex items-center gap-1.5 mb-2">
+              <KeyRound size={14} className="text-[#2563EB]" />
+              <span>User-Wise Module Permission Overrides</span>
+            </div>
+            <div className="overflow-auto rounded-2xl border border-[var(--border-color)] max-h-80 bg-[var(--bg-card)]">
+              <table className="w-full text-left border-separate border-spacing-0 text-xs">
+                <thead className="sticky top-0 z-20 bg-[#EBF1FA] dark:bg-[#162033] text-[#1E3A8A] dark:text-[#BFDBFE] shadow-[0_1px_0_var(--border-color)]">
                   <tr>
-                    <th className="p-2.5 font-bold">Module</th>
-                    {ALL_ACTIONS.map((a) => <th key={a} className="p-2 text-center font-bold uppercase text-[10px]">{a}</th>)}
+                    <th className="sticky left-0 z-30 p-2.5 font-bold bg-[#EBF1FA] dark:bg-[#162033] border-b border-[var(--border-color)] whitespace-nowrap">
+                      Module
+                    </th>
+                    {ALL_ACTIONS.map((a) => (
+                      <th
+                        key={a}
+                        className="p-2 text-center font-bold uppercase text-[10px] bg-[#EBF1FA] dark:bg-[#162033] border-b border-[var(--border-color)] whitespace-nowrap"
+                      >
+                        {a}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-color)]">
+                <tbody>
                   {modules.map((mod: any) => (
-                    <tr key={mod.key} className="hover:bg-[var(--bg-subtle)]/50">
-                      <td className="p-2.5 font-semibold whitespace-nowrap">{mod.label}</td>
+                    <tr key={mod.key} className="group bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)]/50">
+                      <td className="sticky left-0 z-10 p-2.5 font-semibold whitespace-nowrap bg-[var(--bg-card)] group-hover:bg-[var(--bg-subtle)]/50 border-b border-[var(--border-color)]">
+                        {mod.label}
+                      </td>
                       {ALL_ACTIONS.map((act) => {
                         const supported = mod.actions.includes(act);
                         const permName = `${mod.key}.${act}`;
                         const checked = supported ? isEffectiveChecked(permName) : false;
-                        const isOverridden = form.grantedPermissions.includes(permName) || form.revokedPermissions.includes(permName);
+                        const isOverridden =
+                          form.grantedPermissions.includes(permName) ||
+                          form.revokedPermissions.includes(permName);
                         return (
-                          <td key={act} className={`p-2 text-center ${isOverridden ? "bg-amber-500/10" : ""}`}>
+                          <td
+                            key={act}
+                            className={`p-2 text-center border-b border-[var(--border-color)] ${isOverridden ? "bg-amber-500/10" : ""
+                              }`}
+                          >
                             {supported ? (
                               <div className="inline-flex justify-center">
-                                <CommonCheckbox checked={checked} disabled={isOwnerRole} onChange={() => toggleUserAction(permName)} />
+                                <CommonCheckbox
+                                  checked={checked}
+                                  disabled={isOwnerRole}
+                                  onChange={() => toggleUserAction(permName)}
+                                />
                               </div>
-                            ) : <span className="opacity-30">—</span>}
+                            ) : (
+                              <span className="opacity-30">—</span>
+                            )}
                           </td>
                         );
                       })}

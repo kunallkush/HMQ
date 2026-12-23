@@ -267,12 +267,12 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                     }
                 }}
                 className={`group flex items-center justify-between gap-2 border transition-all select-none outline-none ${sizeClasses} ${shapeClasses} ${disabled
-                    ? "opacity-55 cursor-not-allowed bg-[var(--bg-subtle)]/50 border-[var(--border-color)]"
+                    ? "opacity-55 cursor-not-allowed bg-[var(--bg-subtle)] border-[var(--border-color)]"
                     : open
-                        ? "cursor-pointer bg-[var(--bg-card)] border-[#2563EB] ring-2 ring-[#2563EB]/18 shadow-xs"
+                        ? "cursor-pointer bg-[#FFFFFF] dark:bg-[#111827] border-[#2563EB] ring-2 ring-[#2563EB]/20 shadow-sm"
                         : error
-                            ? "cursor-pointer bg-rose-500/[0.04] border-rose-500 ring-2 ring-rose-500/15"
-                            : "cursor-pointer bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[#2563EB]/50"
+                            ? "cursor-pointer bg-rose-50 dark:bg-rose-950/30 border-rose-500 ring-2 ring-rose-500/15"
+                            : "cursor-pointer bg-[var(--bg-card)] hover:border-[#2563EB]/60 border-[var(--border-color)]"
                     }`}
             >
                 <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
@@ -298,7 +298,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                             {selectedMulti.slice(0, maxTagCount).map((item) => (
                                 <span
                                     key={item.value}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#1D4ED8] dark:text-[#60A5FA] px-2.5 py-0.5 text-[11px] font-bold leading-tight"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 border border-[#BFDBFE] dark:border-[#3B82F6]/40 text-[#1D4ED8] dark:text-[#93C5FD] px-2.5 py-0.5 text-[11px] font-bold leading-tight"
                                 >
                                     <span className="truncate max-w-[120px]">{item.label}</span>
                                     <button
@@ -325,7 +325,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                 {selectedSingle?.label}
                             </span>
                             {selectedSingle?.badge && (
-                                <span className="rounded-full bg-[#2563EB]/12 px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] shrink-0">
+                                <span className="rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 border border-[#BFDBFE] dark:border-[#3B82F6]/30 px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8] dark:text-[#93C5FD] shrink-0">
                                     {selectedSingle.badge}
                                 </span>
                             )}
@@ -341,7 +341,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                             type="button"
                             onClick={handleClear}
                             title="Clear selection"
-                            className="p-0.5 rounded-full text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer"
+                            className="p-0.5 rounded-full text-[var(--text-muted)] hover:bg-rose-500/15 hover:text-rose-600 transition-colors cursor-pointer"
                         >
                             <X size={13} />
                         </button>
@@ -379,23 +379,23 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                 ) : null}
             </AnimatePresence>
 
-            {/* Floating Dropdown Menu */}
+            {/* SOLID HIGH-CONTRAST DROPDOWN MENU (Zero Bleed / Zero Blur) */}
             <AnimatePresence>
                 {open && (
                     <motion.div
-                        initial={{ opacity: 0, y: openUpward ? 6 : -6, scale: 0.98 }}
+                        initial={{ opacity: 0, y: openUpward ? 5 : -5, scale: 0.99 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: openUpward ? 6 : -6, scale: 0.98 }}
-                        transition={{ type: "spring", stiffness: 450, damping: 30 }}
-                        className={`absolute left-0 right-0 z-50 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)]/98 backdrop-blur-xl shadow-[0_18px_45px_-10px_rgba(17,24,39,0.2)] overflow-hidden ${openUpward ? "bottom-full mb-2" : "top-full mt-2"
+                        exit={{ opacity: 0, y: openUpward ? 4 : -4, scale: 0.99 }}
+                        transition={{ duration: 0.14, ease: "easeOut" }}
+                        className={`absolute left-0 right-0 z-50 rounded-2xl border border-[#CBD5E1] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#111827] shadow-[0_16px_38px_-8px_rgba(15,23,42,0.22)] dark:shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden ${openUpward ? "bottom-full mb-2" : "top-full mt-2"
                             }`}
                     >
                         {searchable && (
-                            <div className="p-2 border-b border-[var(--border-color)] bg-[var(--bg-subtle)]/40">
+                            <div className="p-2 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0F172A]">
                                 <div className="relative">
                                     <Search
                                         size={13}
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
                                     />
                                     <input
                                         ref={searchInputRef}
@@ -408,7 +408,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                         }}
                                         onClick={(e) => e.stopPropagation()}
                                         placeholder={searchPlaceholder}
-                                        className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[#2563EB] transition-colors"
+                                        className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#1E293B] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[#94A3B8] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 transition-all"
                                     />
                                 </div>
                             </div>
@@ -417,7 +417,7 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                         <div
                             role="listbox"
                             style={{ maxHeight: maxMenuHeight }}
-                            className="overflow-y-auto p-1.5 flex flex-col gap-0.5"
+                            className="overflow-y-auto p-1.5 flex flex-col gap-0.5 bg-[#FFFFFF] dark:bg-[#111827]"
                         >
                             {loading && filteredOptions.length === 0 ? (
                                 <div className="py-8 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
@@ -445,14 +445,14 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                                 e.stopPropagation();
                                                 handleSelectOption(opt);
                                             }}
-                                            className={`relative w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-colors ${opt.disabled
-                                                ? "opacity-40 cursor-not-allowed"
+                                            className={`relative w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-colors border-l-[3px] ${opt.disabled
+                                                ? "opacity-40 cursor-not-allowed border-transparent"
                                                 : "cursor-pointer"
                                                 } ${selected
-                                                    ? "bg-[#2563EB]/14 text-[#1D4ED8] dark:text-[#60A5FA] font-bold"
+                                                    ? "bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 border-[#2563EB] text-[#1D4ED8] dark:text-[#93C5FD] font-bold"
                                                     : highlighted
-                                                        ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
-                                                        : "text-[var(--text-secondary)] font-medium"
+                                                        ? "bg-[#F1F5F9] dark:bg-[#1E293B] border-transparent text-[#0F172A] dark:text-[#F8FAFC] font-semibold"
+                                                        : "bg-transparent border-transparent text-[#334155] dark:text-[#CBD5E1] font-medium"
                                                 }`}
                                         >
                                             {renderOption ? (
@@ -461,14 +461,14 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
                                                 <>
                                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                                         {opt.icon && (
-                                                            <span className="shrink-0 text-[var(--text-muted)]">
+                                                            <span className={`shrink-0 ${selected ? "text-[#2563EB] dark:text-[#60A5FA]" : "text-[#64748B]"}`}>
                                                                 {opt.icon}
                                                             </span>
                                                         )}
                                                         <div className="min-w-0 flex-1">
                                                             <div className="truncate">{opt.label}</div>
                                                             {opt.subLabel && (
-                                                                <div className="truncate text-[10.5px] font-normal text-[var(--text-muted)]">
+                                                                <div className={`truncate text-[10.5px] font-normal ${selected ? "text-[#2563EB]/80 dark:text-[#93C5FD]/80" : "text-[#64748B] dark:text-[#94A3B8]"}`}>
                                                                     {opt.subLabel}
                                                                 </div>
                                                             )}
@@ -477,18 +477,14 @@ export function CommonSelect<T = any>(props: CommonSelectProps<T>) {
 
                                                     <div className="flex items-center gap-2 shrink-0">
                                                         {opt.badge && (
-                                                            <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                                                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${selected ? "border-[#93C5FD] bg-[#DBEAFE] dark:bg-[#1D4ED8]/40 text-[#1D4ED8] dark:text-[#DBEAFE]" : "border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] text-[#475569] dark:text-[#CBD5E1]"}`}>
                                                                 {opt.badge}
                                                             </span>
                                                         )}
                                                         {selected && (
-                                                            <motion.span
-                                                                initial={{ scale: 0.5, opacity: 0 }}
-                                                                animate={{ scale: 1, opacity: 1 }}
-                                                                className="flex h-4 w-4 items-center justify-center rounded-full bg-[#2563EB] text-white"
-                                                            >
+                                                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#2563EB] text-white shrink-0">
                                                                 <Check size={10} strokeWidth={3} />
-                                                            </motion.span>
+                                                            </span>
                                                         )}
                                                     </div>
                                                 </>
